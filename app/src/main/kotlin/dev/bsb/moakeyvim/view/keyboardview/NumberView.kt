@@ -50,6 +50,7 @@ class NumberView : ConstraintLayout, KoinComponent {
     private var previewController: KeyPreviewController? = null
     private val numberKeyListeners = mutableListOf<QwertyKeyTouchListener>()
     private var enterKeyListener: EnterKeyTouchListener? = null
+    private var hanjaKeyListener: LongPressKeyTouchListener? = null
     private var languageKeyListener: LanguageKeyTouchListener? = null
     private val prefs by lazy {
         context.getSharedPreferences(SettingsPreferences.PREFS_NAME, Context.MODE_PRIVATE)
@@ -84,13 +85,13 @@ class NumberView : ConstraintLayout, KoinComponent {
             languageKeyListener?.cancel()
             languageKeyListener = LanguageKeyTouchListener(context)
             languageKey.setOnTouchListener(languageKeyListener)
-            hanjaNumberPunctuationKey.setOnTouchListener(
-                LongPressKeyTouchListener(
-                    context,
-                    SpecialKeyMessage(SpecialKey.HANJA_NUMBER_PUNCTUATION),
-                    SpecialKeyMessage(SpecialKey.COPY_ALL),
-                )
+            hanjaKeyListener?.cancel()
+            hanjaKeyListener = LongPressKeyTouchListener(
+                context,
+                SpecialKeyMessage(SpecialKey.HANJA_NUMBER_PUNCTUATION),
+                SpecialKeyMessage(SpecialKey.COPY_ALL),
             )
+            hanjaNumberPunctuationKey.setOnTouchListener(hanjaKeyListener)
             spaceKey.setOnTouchListener(SpaceKeyTouchListener(context))
             enterKeyListener?.cancel()
             enterKeyListener = EnterKeyTouchListener(context)
@@ -127,6 +128,7 @@ class NumberView : ConstraintLayout, KoinComponent {
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
+        hanjaKeyListener?.cancel()
         prefs.unregisterOnSharedPreferenceChangeListener(prefChangeListener)
         previewController?.cancel()
         numberKeyListeners.forEach { it.cancel() }

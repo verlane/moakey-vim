@@ -51,6 +51,7 @@ class PunctuationView : ConstraintLayout, KoinComponent {
     private var previewController: KeyPreviewController? = null
     private val topRowNumberListeners = mutableListOf<QwertyKeyTouchListener>()
     private var enterKeyListener: EnterKeyTouchListener? = null
+    private var hanjaKeyListener: LongPressKeyTouchListener? = null
     private var languageKeyListener: LanguageKeyTouchListener? = null
     private var page = 0
     private val prefs by lazy {
@@ -79,6 +80,7 @@ class PunctuationView : ConstraintLayout, KoinComponent {
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
+        hanjaKeyListener?.cancel()
         prefs.unregisterOnSharedPreferenceChangeListener(prefChangeListener)
         previewController?.cancel()
         topRowNumberListeners.forEach { it.cancel() }
@@ -193,13 +195,13 @@ class PunctuationView : ConstraintLayout, KoinComponent {
             languageKeyListener?.cancel()
             languageKeyListener = LanguageKeyTouchListener(context)
             languageKey.setOnTouchListener(languageKeyListener)
-            hanjaNumberPunctuationKey.setOnTouchListener(
-                LongPressKeyTouchListener(
-                    context,
-                    SpecialKeyMessage(SpecialKey.HANJA_NUMBER_PUNCTUATION),
-                    SpecialKeyMessage(SpecialKey.COPY_ALL),
-                )
+            hanjaKeyListener?.cancel()
+            hanjaKeyListener = LongPressKeyTouchListener(
+                context,
+                SpecialKeyMessage(SpecialKey.HANJA_NUMBER_PUNCTUATION),
+                SpecialKeyMessage(SpecialKey.COPY_ALL),
             )
+            hanjaNumberPunctuationKey.setOnTouchListener(hanjaKeyListener)
             spaceKey.setOnTouchListener(SpaceKeyTouchListener(context))
             arrowKey.setOnTouchListener(
                 SimpleKeyTouchListener(context, SpecialKeyMessage(SpecialKey.ARROW))

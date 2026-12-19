@@ -773,13 +773,30 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
                             SpecialKey.COPY_ALL -> {
                                 hotstringBuffer = ""
                                 finishComposing()
-                                val ic = currentInputConnection
-                                if (ic?.performContextMenuAction(android.R.id.selectAll) != true) {
-                                    sendKeyDownUpEvent(KeyEvent.KEYCODE_A, KeyEvent.META_CTRL_ON)
+                                val ic = currentInputConnection ?: return@onReceive
+                                // 복사 후 원래 커서 위치로 되돌리기 위해 선택 범위를 기억
+                                val et = ic.getExtractedText(ExtractedTextRequest(), 0)
+                                ic.beginBatchEdit()
+                                try {
+                                    if (!ic.performContextMenuAction(android.R.id.selectAll)) {
+                                        sendKeyDownUpEvent(KeyEvent.KEYCODE_A, KeyEvent.META_CTRL_ON)
+                                    }
+                                    if (!ic.performContextMenuAction(android.R.id.copy)) {
+                                        sendKeyDownUpEvent(KeyEvent.KEYCODE_C, KeyEvent.META_CTRL_ON)
+                                    }
+                                    // 전체 선택 상태로 두면 다음 입력이 전체 텍스트를 덮어쓰므로 선택 해제
+                                    if (et != null && et.selectionStart >= 0) {
+                                        ic.setSelection(
+                                            et.startOffset + et.selectionStart,
+                                            et.startOffset + et.selectionEnd,
+                                        )
+                                    }
+                                } finally {
+                                    ic.endBatchEdit()
                                 }
-                                if (ic?.performContextMenuAction(android.R.id.copy) != true) {
-                                    sendKeyDownUpEvent(KeyEvent.KEYCODE_C, KeyEvent.META_CTRL_ON)
-                                }
+                                // 아래 공통 처리의 setComposingText("")가 선택 영역을 지우지 않도록 여기서 종료
+                                showIdleSuggestionBar(false)
+                                return@onReceive
                             }
                             SpecialKey.COPY -> {
                                 sendKeyDownUpEvent(KeyEvent.KEYCODE_C, KeyEvent.META_CTRL_ON)

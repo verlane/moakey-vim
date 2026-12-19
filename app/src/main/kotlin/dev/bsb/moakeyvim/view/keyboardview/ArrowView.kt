@@ -40,6 +40,7 @@ class ArrowView : ConstraintLayout {
     private var isSelecting = false
     private var currentSkin: KeyboardSkin = KeyboardSkin.DEFAULT
     private var enterKeyListener: EnterKeyTouchListener? = null
+    private var hanjaKeyListener: LongPressKeyTouchListener? = null
     private var languageKeyListener: LanguageKeyTouchListener? = null
     private var upKeyListener: RepeatKeyTouchListener? = null
     private var downKeyListener: RepeatKeyTouchListener? = null
@@ -146,13 +147,13 @@ class ArrowView : ConstraintLayout {
             languageKeyListener?.cancel()
             languageKeyListener = LanguageKeyTouchListener(context)
             languageKey.setOnTouchListener(languageKeyListener)
-            hanjaNumberPunctuationKey.setOnTouchListener(
-                LongPressKeyTouchListener(
-                    context,
-                    SpecialKeyMessage(SpecialKey.HANJA_NUMBER_PUNCTUATION),
-                    SpecialKeyMessage(SpecialKey.COPY_ALL),
-                )
+            hanjaKeyListener?.cancel()
+            hanjaKeyListener = LongPressKeyTouchListener(
+                context,
+                SpecialKeyMessage(SpecialKey.HANJA_NUMBER_PUNCTUATION),
+                SpecialKeyMessage(SpecialKey.COPY_ALL),
             )
+            hanjaNumberPunctuationKey.setOnTouchListener(hanjaKeyListener)
             spaceKey.setOnTouchListener(SpaceKeyTouchListener(context))
             enterKeyListener?.cancel()
             enterKeyListener = EnterKeyTouchListener(context)
@@ -162,6 +163,7 @@ class ArrowView : ConstraintLayout {
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
+        hanjaKeyListener?.cancel()
         enterKeyListener?.cancel()
         languageKeyListener?.cancel()
         upKeyListener?.endRepeat()

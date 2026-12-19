@@ -46,6 +46,11 @@ class LongPressKeyTouchListener(
         return super.onTouch(view, motionEvent)
     }
 
+    fun cancel() {
+        cancelLongPress()
+        longPressTriggered = false
+    }
+
     private fun cancelLongPress() {
         longPressRunnable?.let { handler.removeCallbacks(it) }
         longPressRunnable = null
