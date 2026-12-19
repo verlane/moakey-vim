@@ -14,6 +14,7 @@ import dev.bsb.moakeyvim.databinding.QuertyViewBinding
 import dev.bsb.moakeyvim.quickphrase.NumberLongKey
 import dev.bsb.moakeyvim.quickphrase.QwertyLongKey
 import dev.bsb.moakeyvim.quickphrase.QwertyLongKeyRepository
+import dev.bsb.moakeyvim.view.keytouchlistener.LongPressKeyTouchListener
 import dev.bsb.moakeyvim.view.keytouchlistener.CrossKeyTouchListener
 import dev.bsb.moakeyvim.view.keytouchlistener.EnterKeyTouchListener
 import dev.bsb.moakeyvim.view.keytouchlistener.FunctionalKeyTouchListener
@@ -58,6 +59,7 @@ open class QuertyView : ConstraintLayout, KoinComponent {
     private val configurableLongKeyListeners = mutableListOf<QwertyKeyTouchListener>()
     private val numberRowListeners = mutableListOf<QwertyKeyTouchListener>()
     private var enterKeyListener: EnterKeyTouchListener? = null
+    private var hanjaKeyListener: LongPressKeyTouchListener? = null
     private var languageKeyListener: LanguageKeyTouchListener? = null
     private val prefs by lazy {
         context.getSharedPreferences(SettingsPreferences.PREFS_NAME, Context.MODE_PRIVATE)
@@ -108,6 +110,7 @@ open class QuertyView : ConstraintLayout, KoinComponent {
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
+        hanjaKeyListener?.cancel()
         prefs.unregisterOnSharedPreferenceChangeListener(prefChangeListener)
         previewController?.cancel()
         configurableLongKeyListeners.forEach { it.cancel() }
@@ -217,11 +220,13 @@ open class QuertyView : ConstraintLayout, KoinComponent {
             languageKeyListener?.cancel()
             languageKeyListener = LanguageKeyTouchListener(context)
             languageKey.setOnTouchListener(languageKeyListener)
-            hanjaNumberPunctuationKey.setOnTouchListener(
-                SimpleKeyTouchListener(
-                    context, SpecialKeyMessage(SpecialKey.HANJA_NUMBER_PUNCTUATION)
-                )
+            hanjaKeyListener?.cancel()
+            hanjaKeyListener = LongPressKeyTouchListener(
+                context,
+                SpecialKeyMessage(SpecialKey.HANJA_NUMBER_PUNCTUATION),
+                SpecialKeyMessage(SpecialKey.COPY_ALL),
             )
+            hanjaNumberPunctuationKey.setOnTouchListener(hanjaKeyListener)
             spaceKey.setOnTouchListener(SpaceKeyTouchListener(context))
             commaQuestionDotExclamationKey.setOnTouchListener(
                 CrossKeyTouchListener(

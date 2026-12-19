@@ -24,6 +24,7 @@ import dev.bsb.moakeyvim.settings.SettingsPreferences
 import dev.bsb.moakeyvim.view.message.SpecialKey
 import dev.bsb.moakeyvim.databinding.OpenMoaViewBinding
 import dev.bsb.moakeyvim.databinding.OpenMoaViewMoakeyBinding
+import dev.bsb.moakeyvim.view.keytouchlistener.LongPressKeyTouchListener
 import dev.bsb.moakeyvim.view.keytouchlistener.CrossKeyTouchListener
 import dev.bsb.moakeyvim.view.keytouchlistener.EnterKeyTouchListener
 import dev.bsb.moakeyvim.view.keytouchlistener.JaumKeyTouchListener
@@ -75,6 +76,7 @@ class OpenMoaView : ConstraintLayout, KoinComponent {
     private var moeumKeyBgNormal: android.graphics.drawable.Drawable? = null
     private lateinit var previewController: KeyPreviewController
     private var enterKeyListener: EnterKeyTouchListener? = null
+    private var hanjaKeyListener: LongPressKeyTouchListener? = null
     var jaumPreviewResolver: ((String) -> String)? = null
     var onEditPhraseRequest: ((PhraseKey) -> Unit)? = null
 
@@ -173,6 +175,7 @@ class OpenMoaView : ConstraintLayout, KoinComponent {
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
+        hanjaKeyListener?.cancel()
         previewController.cancel()
         enterKeyListener?.cancel()
     }
@@ -226,11 +229,13 @@ class OpenMoaView : ConstraintLayout, KoinComponent {
             chieutKey.setOnTouchListener(phraseListener("ㅊ", QuickPhraseKey.CHIEUT))
             pieupKey.setOnTouchListener(phraseListener("ㅍ", QuickPhraseKey.PIEUP))
             languageKey.setOnTouchListener(LanguageKeyTouchListener(context))
-            hanjaNumberPunctuationKey.setOnTouchListener(
-                SimpleKeyTouchListener(
-                    context, SpecialKeyMessage(SpecialKey.HANJA_NUMBER_PUNCTUATION)
-                )
+            hanjaKeyListener?.cancel()
+            hanjaKeyListener = LongPressKeyTouchListener(
+                context,
+                SpecialKeyMessage(SpecialKey.HANJA_NUMBER_PUNCTUATION),
+                SpecialKeyMessage(SpecialKey.COPY_ALL),
             )
+            hanjaNumberPunctuationKey.setOnTouchListener(hanjaKeyListener)
             spaceKey.setOnTouchListener(SpaceKeyTouchListener(context))
             commaQuestionDotExclamationKey.setOnTouchListener(
                 CrossKeyTouchListener(
@@ -320,11 +325,13 @@ class OpenMoaView : ConstraintLayout, KoinComponent {
                 SimpleKeyTouchListener(context, SpecialKeyMessage(SpecialKey.EMOJI))
             )
             languageKey.setOnTouchListener(LanguageKeyTouchListener(context))
-            hanjaNumberPunctuationKey.setOnTouchListener(
-                SimpleKeyTouchListener(
-                    context, SpecialKeyMessage(SpecialKey.HANJA_NUMBER_PUNCTUATION)
-                )
+            hanjaKeyListener?.cancel()
+            hanjaKeyListener = LongPressKeyTouchListener(
+                context,
+                SpecialKeyMessage(SpecialKey.HANJA_NUMBER_PUNCTUATION),
+                SpecialKeyMessage(SpecialKey.COPY_ALL),
             )
+            hanjaNumberPunctuationKey.setOnTouchListener(hanjaKeyListener)
             spaceKey.setOnTouchListener(SpaceKeyTouchListener(context))
             moeumKey.setOnTouchListener(
                 CrossKeyTouchListener(

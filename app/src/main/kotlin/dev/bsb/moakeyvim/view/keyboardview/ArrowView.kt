@@ -7,6 +7,7 @@ import androidx.constraintlayout.widget.ConstraintLayout
 import dev.bsb.moakeyvim.R
 import dev.bsb.moakeyvim.config.KeyboardSkin
 import dev.bsb.moakeyvim.databinding.ArrowViewBinding
+import dev.bsb.moakeyvim.view.keytouchlistener.LongPressKeyTouchListener
 import dev.bsb.moakeyvim.view.keytouchlistener.EnterKeyTouchListener
 import dev.bsb.moakeyvim.view.keytouchlistener.FunctionalKeyTouchListener
 import dev.bsb.moakeyvim.view.keytouchlistener.LanguageKeyTouchListener
@@ -39,6 +40,7 @@ class ArrowView : ConstraintLayout {
     private var isSelecting = false
     private var currentSkin: KeyboardSkin = KeyboardSkin.DEFAULT
     private var enterKeyListener: EnterKeyTouchListener? = null
+    private var hanjaKeyListener: LongPressKeyTouchListener? = null
     private var languageKeyListener: LanguageKeyTouchListener? = null
     private var upKeyListener: RepeatKeyTouchListener? = null
     private var downKeyListener: RepeatKeyTouchListener? = null
@@ -145,11 +147,13 @@ class ArrowView : ConstraintLayout {
             languageKeyListener?.cancel()
             languageKeyListener = LanguageKeyTouchListener(context)
             languageKey.setOnTouchListener(languageKeyListener)
-            hanjaNumberPunctuationKey.setOnTouchListener(
-                SimpleKeyTouchListener(
-                    context, SpecialKeyMessage(SpecialKey.HANJA_NUMBER_PUNCTUATION)
-                )
+            hanjaKeyListener?.cancel()
+            hanjaKeyListener = LongPressKeyTouchListener(
+                context,
+                SpecialKeyMessage(SpecialKey.HANJA_NUMBER_PUNCTUATION),
+                SpecialKeyMessage(SpecialKey.COPY_ALL),
             )
+            hanjaNumberPunctuationKey.setOnTouchListener(hanjaKeyListener)
             spaceKey.setOnTouchListener(SpaceKeyTouchListener(context))
             enterKeyListener?.cancel()
             enterKeyListener = EnterKeyTouchListener(context)
@@ -159,6 +163,7 @@ class ArrowView : ConstraintLayout {
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
+        hanjaKeyListener?.cancel()
         enterKeyListener?.cancel()
         languageKeyListener?.cancel()
         upKeyListener?.endRepeat()

@@ -149,6 +149,9 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
     private var lastHotstringTrigger: String? = null
     private var lastHotstringExpansion: String? = null
     private var hotstringBuffer = ""
+    // onUpdateSelection으로 마지막으로 받은 선택 범위 (getExtractedText 미지원 에디터용)
+    private var lastSelStart = -1
+    private var lastSelEnd = -1
     private var lastLearnedWord: String? = null
     private var lastLearnedIsKo: Boolean = false
     private var lastSimpleJamo: String? = null
@@ -635,6 +638,11 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
                     is SpecialKey -> {
                         // 단모음 multi-tap 상태는 자모 키 연속 입력에서만 의미가 있음
                         resetSimpleMultiTap()
+                        // 핫스트링 되돌리기는 치환 직후의 백스페이스에서만 유효
+                        if (key != SpecialKey.BACKSPACE) {
+                            lastHotstringTrigger = null
+                            lastHotstringExpansion = null
+                        }
                         // Process for special key
                         when (key) {
                             SpecialKey.BACKSPACE -> {
@@ -766,8 +774,36 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
                                 }
                             }
                             SpecialKey.COPY_ALL -> {
-                                sendKeyDownUpEvent(KeyEvent.KEYCODE_A, KeyEvent.META_CTRL_ON)
-                                sendKeyDownUpEvent(KeyEvent.KEYCODE_C, KeyEvent.META_CTRL_ON)
+                                hotstringBuffer = ""
+                                finishComposing()
+                                val ic = currentInputConnection ?: return@onReceive
+                                // 복사 후 원래 커서 위치로 되돌리기 위해 선택 범위를 기억
+                                val et = ic.getExtractedText(ExtractedTextRequest(), 0)
+                                val (restoreStart, restoreEnd) =
+                                    if (et != null && et.selectionStart >= 0) {
+                                        (et.startOffset + et.selectionStart) to
+                                            (et.startOffset + et.selectionEnd)
+                                    } else {
+                                        lastSelStart to lastSelEnd
+                                    }
+                                // 복원할 위치를 모르면 전체 선택 상태가 남아 다음 입력이 전부 덮어쓰므로 중단
+                                if (restoreStart < 0 || restoreEnd < 0) return@onReceive
+                                ic.beginBatchEdit()
+                                try {
+                                    if (!ic.performContextMenuAction(android.R.id.selectAll)) {
+                                        sendKeyDownUpEvent(KeyEvent.KEYCODE_A, KeyEvent.META_CTRL_ON)
+                                    }
+                                    if (!ic.performContextMenuAction(android.R.id.copy)) {
+                                        sendKeyDownUpEvent(KeyEvent.KEYCODE_C, KeyEvent.META_CTRL_ON)
+                                    }
+                                    // 전체 선택 상태로 두면 다음 입력이 전체 텍스트를 덮어쓰므로 선택 해제
+                                    ic.setSelection(restoreStart, restoreEnd)
+                                } finally {
+                                    ic.endBatchEdit()
+                                }
+                                // 아래 공통 처리의 setComposingText("")가 선택 영역을 지우지 않도록 여기서 종료
+                                showIdleSuggestionBar(false)
+                                return@onReceive
                             }
                             SpecialKey.COPY -> {
                                 sendKeyDownUpEvent(KeyEvent.KEYCODE_C, KeyEvent.META_CTRL_ON)
@@ -862,6 +898,9 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
                         }
                     }
                     is String -> {
+                        // 치환 후 다른 문자를 입력했다면 백스페이스는 그 문자만 지워야 함
+                        lastHotstringTrigger = null
+                        lastHotstringExpansion = null
                         if (key.matches(Regex("^[A-Za-z]$"))) {
                             // Process for Alphabet key
                             composingText += key
@@ -899,8 +938,6 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
                         } else {
                             // Process for another key
                             resetSimpleMultiTap()
-                            lastHotstringTrigger = null
-                            lastHotstringExpansion = null
                             lastLearnedWord = null
                             if ((key == " " || key in WORD_COMMIT_PUNCTUATION)) {
                                 learnComposingWordOnCommit()
@@ -1260,6 +1297,8 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        lastSelStart = info?.initialSelStart ?: -1
+        lastSelEnd = info?.initialSelEnd ?: -1
         suggestionLongPressPopup?.dismiss()
         finishComposing()
         hotstringBuffer = ""
@@ -1350,6 +1389,8 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
             candidatesStart,
             candidatesEnd
         )
+        lastSelStart = newSelStart
+        lastSelEnd = newSelEnd
         if (composingText.isNotEmpty() &&
             (newSelStart != candidatesEnd || newSelEnd != candidatesEnd)
         ) {
