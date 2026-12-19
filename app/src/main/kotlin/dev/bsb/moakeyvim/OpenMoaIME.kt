@@ -2,6 +2,7 @@ package dev.bsb.moakeyvim
 
 import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
+import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -26,6 +27,7 @@ import android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.ExtractedText
 import android.view.inputmethod.ExtractedTextRequest
+import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InlineSuggestionsRequest
 import android.view.inputmethod.InlineSuggestionsResponse
 import android.widget.inline.InlinePresentationSpec
@@ -149,9 +151,6 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
     private var lastHotstringTrigger: String? = null
     private var lastHotstringExpansion: String? = null
     private var hotstringBuffer = ""
-    // onUpdateSelection으로 마지막으로 받은 선택 범위 (getExtractedText 미지원 에디터용)
-    private var lastSelStart = -1
-    private var lastSelEnd = -1
     private var lastLearnedWord: String? = null
     private var lastLearnedIsKo: Boolean = false
     private var lastSimpleJamo: String? = null
@@ -776,32 +775,8 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
                             SpecialKey.COPY_ALL -> {
                                 hotstringBuffer = ""
                                 finishComposing()
-                                val ic = currentInputConnection ?: return@onReceive
-                                // 복사 후 원래 커서 위치로 되돌리기 위해 선택 범위를 기억
-                                val et = ic.getExtractedText(ExtractedTextRequest(), 0)
-                                val (restoreStart, restoreEnd) =
-                                    if (et != null && et.selectionStart >= 0) {
-                                        (et.startOffset + et.selectionStart) to
-                                            (et.startOffset + et.selectionEnd)
-                                    } else {
-                                        lastSelStart to lastSelEnd
-                                    }
-                                // 복원할 위치를 모르면 전체 선택 상태가 남아 다음 입력이 전부 덮어쓰므로 중단
-                                if (restoreStart < 0 || restoreEnd < 0) return@onReceive
-                                ic.beginBatchEdit()
-                                try {
-                                    if (!ic.performContextMenuAction(android.R.id.selectAll)) {
-                                        sendKeyDownUpEvent(KeyEvent.KEYCODE_A, KeyEvent.META_CTRL_ON)
-                                    }
-                                    if (!ic.performContextMenuAction(android.R.id.copy)) {
-                                        sendKeyDownUpEvent(KeyEvent.KEYCODE_C, KeyEvent.META_CTRL_ON)
-                                    }
-                                    // 전체 선택 상태로 두면 다음 입력이 전체 텍스트를 덮어쓰므로 선택 해제
-                                    ic.setSelection(restoreStart, restoreEnd)
-                                } finally {
-                                    ic.endBatchEdit()
-                                }
-                                // 아래 공통 처리의 setComposingText("")가 선택 영역을 지우지 않도록 여기서 종료
+                                copyAllText()
+                                // 공통 처리의 setComposingText("")가 선택 영역을 지우지 않도록 여기서 종료
                                 showIdleSuggestionBar(false)
                                 return@onReceive
                             }
@@ -1252,6 +1227,71 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
         }
     }
 
+    /**
+     * 입력창의 전체 텍스트를 선택하고 클립보드에 복사한다.
+     * 에디터의 복사 동작(performContextMenuAction, Ctrl+C)은 앱마다 지원이 달라
+     * 텍스트를 직접 읽어 ClipboardManager에 넣고, 선택은 setSelection으로 한다.
+     * 전체 텍스트를 확실히 읽지 못하면(부분 추출, 길이 초과) 에디터 자체 동작으로 대체한다.
+     */
+    private fun copyAllText() {
+        if (isPasswordField) return
+        val ic = currentInputConnection ?: return
+        val text = readWholeText(ic)
+        if (text == null) {
+            // 전체를 확실히 읽을 수 없음: 에디터의 전체 선택/복사에 맡김
+            ic.performContextMenuAction(android.R.id.selectAll)
+            ic.performContextMenuAction(android.R.id.copy)
+            return
+        }
+        if (text.isEmpty()) {
+            Toast.makeText(this, getString(R.string.toast_copy_all_empty), Toast.LENGTH_SHORT).show()
+            return
+        }
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+        try {
+            cm.setPrimaryClip(ClipData.newPlainText("text", text))
+        } catch (e: RuntimeException) {
+            Toast.makeText(this, getString(R.string.toast_copy_all_failed), Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (!ic.setSelection(0, text.length)) {
+            ic.performContextMenuAction(android.R.id.selectAll)
+        }
+        // 제조사에 따라 시스템 복사 알림이 없으므로 항상 안내
+        Toast.makeText(this, getString(R.string.toast_copy_all_done), Toast.LENGTH_SHORT).show()
+    }
+
+    /** 입력창 전체 텍스트를 읽는다. 전체임을 확인할 수 없거나 너무 길면 null. */
+    private fun readWholeText(ic: InputConnection): CharSequence? = try {
+        val et = ic.getExtractedText(
+            ExtractedTextRequest().apply { hintMaxChars = COPY_ALL_MAX_CHARS + 1 }, 0
+        )
+        val etText = et?.text
+        if (etText != null && et.startOffset == 0 && et.partialStartOffset < 0 &&
+            etText.length <= COPY_ALL_MAX_CHARS &&
+            maxOf(et.selectionStart, et.selectionEnd) in 0..etText.length
+        ) {
+            // 추출 텍스트가 문서 끝까지인지 확인: 커서 뒤 실제 텍스트 길이와 비교
+            val expectedAfter = etText.length - maxOf(et.selectionStart, et.selectionEnd)
+            val after = ic.getTextAfterCursor(expectedAfter + 1, 0)
+            if (after != null && after.length == expectedAfter) etText else null
+        } else {
+            val before = ic.getTextBeforeCursor(COPY_ALL_MAX_CHARS + 1, 0)
+            val after = ic.getTextAfterCursor(COPY_ALL_MAX_CHARS + 1, 0)
+            val selected = ic.getSelectedText(0) ?: ""
+            if (before == null || after == null) {
+                null
+            } else {
+                val total = before.length + selected.length + after.length
+                if (before.length > COPY_ALL_MAX_CHARS || after.length > COPY_ALL_MAX_CHARS ||
+                    total > COPY_ALL_MAX_CHARS
+                ) null else "$before$selected$after"
+            }
+        }
+    } catch (e: RuntimeException) {
+        null
+    }
+
     private fun tryExpandHotstring(): Boolean {
         if (!isHotstringEnabled) return false
         if (isPasswordField) return false
@@ -1297,8 +1337,6 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        lastSelStart = info?.initialSelStart ?: -1
-        lastSelEnd = info?.initialSelEnd ?: -1
         suggestionLongPressPopup?.dismiss()
         finishComposing()
         hotstringBuffer = ""
@@ -1389,8 +1427,6 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
             candidatesStart,
             candidatesEnd
         )
-        lastSelStart = newSelStart
-        lastSelEnd = newSelEnd
         if (composingText.isNotEmpty() &&
             (newSelStart != candidatesEnd || newSelEnd != candidatesEnd)
         ) {
@@ -1997,6 +2033,7 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
         const val INTENT_ACTION = "keyInput"
         const val EXTRA_NAME = "key"
         private const val INPUT_POLL_INTERVAL_MS = 3000L
+        private const val COPY_ALL_MAX_CHARS = 100_000
 
         private const val SIMPLE_MULTI_TAP_MS = 400L
 

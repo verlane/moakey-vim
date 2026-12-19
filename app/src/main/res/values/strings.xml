@@ -33,6 +33,10 @@
     <string name="key_giyeok">ㄱ</string>
     <string name="key_hanja_number_punctuation">12/기</string>
     <string name="key_hanja_hint">漢</string>
+    <string name="key_copy_all_hint">전체복사</string>
+    <string name="toast_copy_all_done">전체 텍스트를 복사했어요</string>
+    <string name="toast_copy_all_empty">복사할 텍스트가 없어요</string>
+    <string name="toast_copy_all_failed">텍스트가 너무 커서 복사하지 못했어요</string>
     <string name="key_hieut">ㅎ</string>
     <string name="key_home">처음으로</string>
     <string name="key_i">ㅣ</string>
