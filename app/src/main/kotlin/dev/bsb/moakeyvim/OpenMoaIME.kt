@@ -149,6 +149,9 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
     private var lastHotstringTrigger: String? = null
     private var lastHotstringExpansion: String? = null
     private var hotstringBuffer = ""
+    // onUpdateSelection으로 마지막으로 받은 선택 범위 (getExtractedText 미지원 에디터용)
+    private var lastSelStart = -1
+    private var lastSelEnd = -1
     private var lastLearnedWord: String? = null
     private var lastLearnedIsKo: Boolean = false
     private var lastSimpleJamo: String? = null
@@ -776,6 +779,15 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
                                 val ic = currentInputConnection ?: return@onReceive
                                 // 복사 후 원래 커서 위치로 되돌리기 위해 선택 범위를 기억
                                 val et = ic.getExtractedText(ExtractedTextRequest(), 0)
+                                val (restoreStart, restoreEnd) =
+                                    if (et != null && et.selectionStart >= 0) {
+                                        (et.startOffset + et.selectionStart) to
+                                            (et.startOffset + et.selectionEnd)
+                                    } else {
+                                        lastSelStart to lastSelEnd
+                                    }
+                                // 복원할 위치를 모르면 전체 선택 상태가 남아 다음 입력이 전부 덮어쓰므로 중단
+                                if (restoreStart < 0 || restoreEnd < 0) return@onReceive
                                 ic.beginBatchEdit()
                                 try {
                                     if (!ic.performContextMenuAction(android.R.id.selectAll)) {
@@ -785,12 +797,7 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
                                         sendKeyDownUpEvent(KeyEvent.KEYCODE_C, KeyEvent.META_CTRL_ON)
                                     }
                                     // 전체 선택 상태로 두면 다음 입력이 전체 텍스트를 덮어쓰므로 선택 해제
-                                    if (et != null && et.selectionStart >= 0) {
-                                        ic.setSelection(
-                                            et.startOffset + et.selectionStart,
-                                            et.startOffset + et.selectionEnd,
-                                        )
-                                    }
+                                    ic.setSelection(restoreStart, restoreEnd)
                                 } finally {
                                     ic.endBatchEdit()
                                 }
@@ -1290,6 +1297,8 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        lastSelStart = info?.initialSelStart ?: -1
+        lastSelEnd = info?.initialSelEnd ?: -1
         suggestionLongPressPopup?.dismiss()
         finishComposing()
         hotstringBuffer = ""
@@ -1380,6 +1389,8 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
             candidatesStart,
             candidatesEnd
         )
+        lastSelStart = newSelStart
+        lastSelEnd = newSelEnd
         if (composingText.isNotEmpty() &&
             (newSelStart != candidatesEnd || newSelEnd != candidatesEnd)
         ) {
