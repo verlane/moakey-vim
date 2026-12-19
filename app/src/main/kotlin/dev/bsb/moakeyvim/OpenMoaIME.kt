@@ -635,6 +635,11 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
                     is SpecialKey -> {
                         // 단모음 multi-tap 상태는 자모 키 연속 입력에서만 의미가 있음
                         resetSimpleMultiTap()
+                        // 핫스트링 되돌리기는 치환 직후의 백스페이스에서만 유효
+                        if (key != SpecialKey.BACKSPACE) {
+                            lastHotstringTrigger = null
+                            lastHotstringExpansion = null
+                        }
                         // Process for special key
                         when (key) {
                             SpecialKey.BACKSPACE -> {
@@ -766,8 +771,15 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
                                 }
                             }
                             SpecialKey.COPY_ALL -> {
-                                sendKeyDownUpEvent(KeyEvent.KEYCODE_A, KeyEvent.META_CTRL_ON)
-                                sendKeyDownUpEvent(KeyEvent.KEYCODE_C, KeyEvent.META_CTRL_ON)
+                                hotstringBuffer = ""
+                                finishComposing()
+                                val ic = currentInputConnection
+                                if (ic?.performContextMenuAction(android.R.id.selectAll) != true) {
+                                    sendKeyDownUpEvent(KeyEvent.KEYCODE_A, KeyEvent.META_CTRL_ON)
+                                }
+                                if (ic?.performContextMenuAction(android.R.id.copy) != true) {
+                                    sendKeyDownUpEvent(KeyEvent.KEYCODE_C, KeyEvent.META_CTRL_ON)
+                                }
                             }
                             SpecialKey.COPY -> {
                                 sendKeyDownUpEvent(KeyEvent.KEYCODE_C, KeyEvent.META_CTRL_ON)
@@ -862,6 +874,9 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
                         }
                     }
                     is String -> {
+                        // 치환 후 다른 문자를 입력했다면 백스페이스는 그 문자만 지워야 함
+                        lastHotstringTrigger = null
+                        lastHotstringExpansion = null
                         if (key.matches(Regex("^[A-Za-z]$"))) {
                             // Process for Alphabet key
                             composingText += key
@@ -899,8 +914,6 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
                         } else {
                             // Process for another key
                             resetSimpleMultiTap()
-                            lastHotstringTrigger = null
-                            lastHotstringExpansion = null
                             lastLearnedWord = null
                             if ((key == " " || key in WORD_COMMIT_PUNCTUATION)) {
                                 learnComposingWordOnCommit()

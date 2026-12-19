@@ -7,6 +7,7 @@ import androidx.constraintlayout.widget.ConstraintLayout
 import dev.bsb.moakeyvim.R
 import dev.bsb.moakeyvim.config.KeyboardSkin
 import dev.bsb.moakeyvim.databinding.ArrowViewBinding
+import dev.bsb.moakeyvim.view.keytouchlistener.LongPressKeyTouchListener
 import dev.bsb.moakeyvim.view.keytouchlistener.EnterKeyTouchListener
 import dev.bsb.moakeyvim.view.keytouchlistener.FunctionalKeyTouchListener
 import dev.bsb.moakeyvim.view.keytouchlistener.LanguageKeyTouchListener
@@ -146,8 +147,10 @@ class ArrowView : ConstraintLayout {
             languageKeyListener = LanguageKeyTouchListener(context)
             languageKey.setOnTouchListener(languageKeyListener)
             hanjaNumberPunctuationKey.setOnTouchListener(
-                SimpleKeyTouchListener(
-                    context, SpecialKeyMessage(SpecialKey.HANJA_NUMBER_PUNCTUATION)
+                LongPressKeyTouchListener(
+                    context,
+                    SpecialKeyMessage(SpecialKey.HANJA_NUMBER_PUNCTUATION),
+                    SpecialKeyMessage(SpecialKey.COPY_ALL),
                 )
             )
             spaceKey.setOnTouchListener(SpaceKeyTouchListener(context))

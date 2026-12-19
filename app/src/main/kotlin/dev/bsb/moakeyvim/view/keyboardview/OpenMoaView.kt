@@ -24,6 +24,7 @@ import dev.bsb.moakeyvim.settings.SettingsPreferences
 import dev.bsb.moakeyvim.view.message.SpecialKey
 import dev.bsb.moakeyvim.databinding.OpenMoaViewBinding
 import dev.bsb.moakeyvim.databinding.OpenMoaViewMoakeyBinding
+import dev.bsb.moakeyvim.view.keytouchlistener.LongPressKeyTouchListener
 import dev.bsb.moakeyvim.view.keytouchlistener.CrossKeyTouchListener
 import dev.bsb.moakeyvim.view.keytouchlistener.EnterKeyTouchListener
 import dev.bsb.moakeyvim.view.keytouchlistener.JaumKeyTouchListener
@@ -227,8 +228,10 @@ class OpenMoaView : ConstraintLayout, KoinComponent {
             pieupKey.setOnTouchListener(phraseListener("ㅍ", QuickPhraseKey.PIEUP))
             languageKey.setOnTouchListener(LanguageKeyTouchListener(context))
             hanjaNumberPunctuationKey.setOnTouchListener(
-                SimpleKeyTouchListener(
-                    context, SpecialKeyMessage(SpecialKey.HANJA_NUMBER_PUNCTUATION)
+                LongPressKeyTouchListener(
+                    context,
+                    SpecialKeyMessage(SpecialKey.HANJA_NUMBER_PUNCTUATION),
+                    SpecialKeyMessage(SpecialKey.COPY_ALL),
                 )
             )
             spaceKey.setOnTouchListener(SpaceKeyTouchListener(context))
@@ -321,8 +324,10 @@ class OpenMoaView : ConstraintLayout, KoinComponent {
             )
             languageKey.setOnTouchListener(LanguageKeyTouchListener(context))
             hanjaNumberPunctuationKey.setOnTouchListener(
-                SimpleKeyTouchListener(
-                    context, SpecialKeyMessage(SpecialKey.HANJA_NUMBER_PUNCTUATION)
+                LongPressKeyTouchListener(
+                    context,
+                    SpecialKeyMessage(SpecialKey.HANJA_NUMBER_PUNCTUATION),
+                    SpecialKeyMessage(SpecialKey.COPY_ALL),
                 )
             )
             spaceKey.setOnTouchListener(SpaceKeyTouchListener(context))

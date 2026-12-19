@@ -11,6 +11,7 @@ import dev.bsb.moakeyvim.R
 import dev.bsb.moakeyvim.config.Config
 import dev.bsb.moakeyvim.databinding.NumberViewBinding
 import dev.bsb.moakeyvim.view.message.SpecialKey
+import dev.bsb.moakeyvim.view.keytouchlistener.LongPressKeyTouchListener
 import dev.bsb.moakeyvim.view.keytouchlistener.EnterKeyTouchListener
 import dev.bsb.moakeyvim.view.keytouchlistener.LanguageKeyTouchListener
 import dev.bsb.moakeyvim.view.keytouchlistener.QwertyKeyTouchListener
@@ -84,7 +85,11 @@ class NumberView : ConstraintLayout, KoinComponent {
             languageKeyListener = LanguageKeyTouchListener(context)
             languageKey.setOnTouchListener(languageKeyListener)
             hanjaNumberPunctuationKey.setOnTouchListener(
-                SimpleKeyTouchListener(context, SpecialKeyMessage(SpecialKey.HANJA_NUMBER_PUNCTUATION))
+                LongPressKeyTouchListener(
+                    context,
+                    SpecialKeyMessage(SpecialKey.HANJA_NUMBER_PUNCTUATION),
+                    SpecialKeyMessage(SpecialKey.COPY_ALL),
+                )
             )
             spaceKey.setOnTouchListener(SpaceKeyTouchListener(context))
             enterKeyListener?.cancel()

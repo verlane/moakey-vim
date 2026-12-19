@@ -14,6 +14,7 @@ import dev.bsb.moakeyvim.databinding.QuertyViewBinding
 import dev.bsb.moakeyvim.quickphrase.NumberLongKey
 import dev.bsb.moakeyvim.quickphrase.QwertyLongKey
 import dev.bsb.moakeyvim.quickphrase.QwertyLongKeyRepository
+import dev.bsb.moakeyvim.view.keytouchlistener.LongPressKeyTouchListener
 import dev.bsb.moakeyvim.view.keytouchlistener.CrossKeyTouchListener
 import dev.bsb.moakeyvim.view.keytouchlistener.EnterKeyTouchListener
 import dev.bsb.moakeyvim.view.keytouchlistener.FunctionalKeyTouchListener
@@ -218,8 +219,10 @@ open class QuertyView : ConstraintLayout, KoinComponent {
             languageKeyListener = LanguageKeyTouchListener(context)
             languageKey.setOnTouchListener(languageKeyListener)
             hanjaNumberPunctuationKey.setOnTouchListener(
-                SimpleKeyTouchListener(
-                    context, SpecialKeyMessage(SpecialKey.HANJA_NUMBER_PUNCTUATION)
+                LongPressKeyTouchListener(
+                    context,
+                    SpecialKeyMessage(SpecialKey.HANJA_NUMBER_PUNCTUATION),
+                    SpecialKeyMessage(SpecialKey.COPY_ALL),
                 )
             )
             spaceKey.setOnTouchListener(SpaceKeyTouchListener(context))
