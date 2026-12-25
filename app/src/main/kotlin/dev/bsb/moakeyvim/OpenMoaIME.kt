@@ -1240,17 +1240,19 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
     private fun copyAllText() {
         if (isPasswordField) return
         val ic = currentInputConnection ?: return
-        // 전체 선택 이후의 onUpdateSelection이 덮어쓰기 전에 원래 커서 위치를 기억
-        val cursor = lastSelEnd
+        // 전체 선택 전에 에디터의 현재 선택 범위를 직접 읽어 둠 (캐시는 늦거나 없을 수 있음)
+        val (selStart, selEnd) = readCurrentSelection(ic)
         val text = readWholeText(ic)
         if (text == null) {
             ic.beginBatchEdit()
             try {
-                ic.performContextMenuAction(android.R.id.selectAll)
+                val selectedAll = ic.performContextMenuAction(android.R.id.selectAll)
                 ic.performContextMenuAction(android.R.id.copy)
-                if (cursor < 0 || !ic.setSelection(cursor, cursor)) {
-                    // 원래 위치를 모르면 선택 영역 끝으로 커서를 접어 선택만 해제
-                    sendKeyDownUpEvent(KeyEvent.KEYCODE_DPAD_RIGHT)
+                if (selectedAll) {
+                    if (selEnd < 0 || !ic.setSelection(selEnd, selEnd)) {
+                        // 원래 위치를 모르면 선택 영역 끝으로 커서를 접어 선택만 해제
+                        sendKeyDownUpEvent(KeyEvent.KEYCODE_DPAD_RIGHT)
+                    }
                 }
             } finally {
                 ic.endBatchEdit()
@@ -1269,11 +1271,38 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
             return
         }
         // 선택 영역이 있었다면 해제해 추천 바에 클립보드 버튼이 뜨게 함
-        if (lastSelStart != lastSelEnd && cursor >= 0) {
-            ic.setSelection(cursor, cursor)
+        if (selEnd >= 0 && selStart != selEnd) {
+            ic.setSelection(selEnd, selEnd)
         }
         // 제조사에 따라 시스템 복사 알림이 없으므로 항상 안내
         Toast.makeText(this, getString(R.string.toast_copy_all_done), Toast.LENGTH_SHORT).show()
+    }
+
+    /**
+     * 에디터의 현재 선택 범위를 (start, end)로 읽는다. end는 커서(선택 끝) 위치.
+     * 추출 텍스트 → 커서 앞 텍스트 길이 → onUpdateSelection 캐시 순으로 시도하고, 모르면 (-1, -1).
+     */
+    private fun readCurrentSelection(ic: InputConnection): Pair<Int, Int> {
+        try {
+            val et = ic.getExtractedText(ExtractedTextRequest().apply { hintMaxChars = 1 }, 0)
+            if (et != null && et.selectionStart >= 0 && et.selectionEnd >= 0) {
+                val a = et.startOffset + et.selectionStart
+                val b = et.startOffset + et.selectionEnd
+                return minOf(a, b) to maxOf(a, b)
+            }
+            val before = ic.getTextBeforeCursor(COPY_ALL_MAX_CHARS + 1, 0)
+            if (before != null && before.length <= COPY_ALL_MAX_CHARS) {
+                val selectedLen = ic.getSelectedText(0)?.length ?: 0
+                return before.length to before.length + selectedLen
+            }
+        } catch (e: RuntimeException) {
+            // 캐시로 대체
+        }
+        return if (lastSelStart >= 0 && lastSelEnd >= 0) {
+            minOf(lastSelStart, lastSelEnd) to maxOf(lastSelStart, lastSelEnd)
+        } else {
+            -1 to -1
+        }
     }
 
     /** 입력창 전체 텍스트를 읽는다. 전체임을 확인할 수 없거나 너무 길면 null. */
