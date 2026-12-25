@@ -151,6 +151,9 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
     private var lastHotstringTrigger: String? = null
     private var lastHotstringExpansion: String? = null
     private var hotstringBuffer = ""
+    // onUpdateSelection으로 마지막으로 받은 선택 범위 (전체복사 후 커서 복원용)
+    private var lastSelStart = -1
+    private var lastSelEnd = -1
     private var lastLearnedWord: String? = null
     private var lastLearnedIsKo: Boolean = false
     private var lastSimpleJamo: String? = null
@@ -1228,19 +1231,30 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
     }
 
     /**
-     * 입력창의 전체 텍스트를 선택하고 클립보드에 복사한다.
+     * 입력창의 전체 텍스트를 클립보드에 복사한다. 복사 후에는 선택이 남지 않아
+     * 추천 바에 클립보드 붙여넣기 버튼이 바로 나타난다.
      * 에디터의 복사 동작(performContextMenuAction, Ctrl+C)은 앱마다 지원이 달라
-     * 텍스트를 직접 읽어 ClipboardManager에 넣고, 선택은 setSelection으로 한다.
-     * 전체 텍스트를 확실히 읽지 못하면(부분 추출, 길이 초과) 에디터 자체 동작으로 대체한다.
+     * 텍스트를 직접 읽어 ClipboardManager에 넣는다. 전체 텍스트를 확실히 읽지 못하면
+     * (부분 추출, 길이 초과) 에디터 자체 전체 선택/복사로 대체한 뒤 선택을 해제한다.
      */
     private fun copyAllText() {
         if (isPasswordField) return
         val ic = currentInputConnection ?: return
+        // 전체 선택 이후의 onUpdateSelection이 덮어쓰기 전에 원래 커서 위치를 기억
+        val cursor = lastSelEnd
         val text = readWholeText(ic)
         if (text == null) {
-            // 전체를 확실히 읽을 수 없음: 에디터의 전체 선택/복사에 맡김
-            ic.performContextMenuAction(android.R.id.selectAll)
-            ic.performContextMenuAction(android.R.id.copy)
+            ic.beginBatchEdit()
+            try {
+                ic.performContextMenuAction(android.R.id.selectAll)
+                ic.performContextMenuAction(android.R.id.copy)
+                if (cursor < 0 || !ic.setSelection(cursor, cursor)) {
+                    // 원래 위치를 모르면 선택 영역 끝으로 커서를 접어 선택만 해제
+                    sendKeyDownUpEvent(KeyEvent.KEYCODE_DPAD_RIGHT)
+                }
+            } finally {
+                ic.endBatchEdit()
+            }
             return
         }
         if (text.isEmpty()) {
@@ -1254,8 +1268,9 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
             Toast.makeText(this, getString(R.string.toast_copy_all_failed), Toast.LENGTH_SHORT).show()
             return
         }
-        if (!ic.setSelection(0, text.length)) {
-            ic.performContextMenuAction(android.R.id.selectAll)
+        // 선택 영역이 있었다면 해제해 추천 바에 클립보드 버튼이 뜨게 함
+        if (lastSelStart != lastSelEnd && cursor >= 0) {
+            ic.setSelection(cursor, cursor)
         }
         // 제조사에 따라 시스템 복사 알림이 없으므로 항상 안내
         Toast.makeText(this, getString(R.string.toast_copy_all_done), Toast.LENGTH_SHORT).show()
@@ -1337,6 +1352,8 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        lastSelStart = info?.initialSelStart ?: -1
+        lastSelEnd = info?.initialSelEnd ?: -1
         suggestionLongPressPopup?.dismiss()
         finishComposing()
         hotstringBuffer = ""
@@ -1427,6 +1444,8 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
             candidatesStart,
             candidatesEnd
         )
+        lastSelStart = newSelStart
+        lastSelEnd = newSelEnd
         if (composingText.isNotEmpty() &&
             (newSelStart != candidatesEnd || newSelEnd != candidatesEnd)
         ) {
