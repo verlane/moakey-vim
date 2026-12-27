@@ -4,7 +4,10 @@ import java.text.Collator
 import java.util.Locale
 
 enum class HotstringSortOrder {
+    /** 등록순 오름차순 (오래된 것 먼저). 저장된 설정 값 호환을 위해 이름 유지 */
     INSERTION_ORDER,
+    /** 등록순 내림차순 (최근 것 먼저) */
+    INSERTION_DESC,
     TRIGGER_ASC,
     TRIGGER_DESC,
     EXPANSION_ASC,
@@ -24,6 +27,7 @@ enum class HotstringSortOrder {
 fun List<HotstringRule>.sortedByOrder(order: HotstringSortOrder): List<HotstringRule> =
     when (order) {
         HotstringSortOrder.INSERTION_ORDER -> this
+        HotstringSortOrder.INSERTION_DESC -> asReversed().toList()
         HotstringSortOrder.TRIGGER_ASC -> sortedWith { a, b -> HotstringSortOrder.compare(a.trigger, b.trigger) }
         HotstringSortOrder.TRIGGER_DESC -> sortedWith { a, b -> HotstringSortOrder.compare(b.trigger, a.trigger) }
         HotstringSortOrder.EXPANSION_ASC -> sortedWith { a, b -> HotstringSortOrder.compare(a.expansion, b.expansion) }

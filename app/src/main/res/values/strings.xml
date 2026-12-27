@@ -207,7 +207,8 @@
     <string name="settings_hotstring_expansion_empty">바뀔 문구를 입력해 주세요</string>
     <string name="settings_hotstring_delete">삭제</string>
     <string name="settings_hotstring_sort_title">정렬</string>
-    <string name="settings_hotstring_sort_insertion">등록 순서</string>
+    <string name="settings_hotstring_sort_insertion">등록순 (오래된 순)</string>
+    <string name="settings_hotstring_sort_insertion_desc">등록순 (최신 순)</string>
     <string name="settings_hotstring_sort_trigger_asc">키워드 (ㄱ→ㅎ)</string>
     <string name="settings_hotstring_sort_trigger_desc">키워드 (ㅎ→ㄱ)</string>
     <string name="settings_hotstring_sort_expansion_asc">내용 (가→하)</string>
