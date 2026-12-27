@@ -69,6 +69,7 @@ class HotstringListActivity : AppCompatActivity() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         val order = when (item.itemId) {
             R.id.menu_sort_insertion -> HotstringSortOrder.INSERTION_ORDER
+            R.id.menu_sort_insertion_desc -> HotstringSortOrder.INSERTION_DESC
             R.id.menu_sort_trigger_asc -> HotstringSortOrder.TRIGGER_ASC
             R.id.menu_sort_trigger_desc -> HotstringSortOrder.TRIGGER_DESC
             R.id.menu_sort_expansion_asc -> HotstringSortOrder.EXPANSION_ASC
@@ -85,6 +86,7 @@ class HotstringListActivity : AppCompatActivity() {
     private fun applySortCheck(menu: Menu, order: HotstringSortOrder) {
         val itemId = when (order) {
             HotstringSortOrder.INSERTION_ORDER -> R.id.menu_sort_insertion
+            HotstringSortOrder.INSERTION_DESC -> R.id.menu_sort_insertion_desc
             HotstringSortOrder.TRIGGER_ASC -> R.id.menu_sort_trigger_asc
             HotstringSortOrder.TRIGGER_DESC -> R.id.menu_sort_trigger_desc
             HotstringSortOrder.EXPANSION_ASC -> R.id.menu_sort_expansion_asc

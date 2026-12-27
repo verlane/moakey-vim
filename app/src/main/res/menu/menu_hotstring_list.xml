@@ -13,6 +13,9 @@
                     android:id="@+id/menu_sort_insertion"
                     android:title="@string/settings_hotstring_sort_insertion" />
                 <item
+                    android:id="@+id/menu_sort_insertion_desc"
+                    android:title="@string/settings_hotstring_sort_insertion_desc" />
+                <item
                     android:id="@+id/menu_sort_trigger_asc"
                     android:title="@string/settings_hotstring_sort_trigger_asc" />
                 <item
