@@ -1120,21 +1120,7 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
                 )
             }.onFailure { android.util.Log.w("OpenMoaIME", "Failed to open email: $email", it) }
         }
-        (keyboardViews[IMEMode.IME_KO] as? OpenMoaView)?.onEditPhraseRequest = { key ->
-            showPhraseEditForm(key)
-        }
-        (keyboardViews[IMEMode.IME_EN] as? QuertyView)?.onEditPhraseRequest = { key ->
-            showPhraseEditForm(key)
-        }
-        (keyboardViews[IMEMode.IME_KO_NUMBER] as? NumberView)?.onEditNumberLongKeyRequest = { key ->
-            showPhraseEditForm(key)
-        }
-        (keyboardViews[IMEMode.IME_KO_PUNCTUATION] as? PunctuationView)?.onEditNumberLongKeyRequest = { key ->
-            showPhraseEditForm(key)
-        }
-        (keyboardViews[IMEMode.IME_KO_PHONE] as? PhoneView)?.onEditNumberLongKeyRequest = { key ->
-            showPhraseEditForm(key)
-        }
+        wireKeyboardViewCallbacks()
         applyKeyboardLayout()
         setKeyboard(imeMode)
         return view
@@ -1192,6 +1178,7 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
         if (currentSkin == lastAppliedSkin) return
         lastAppliedSkin = currentSkin
         keyboardViews = buildKeyboardViews()
+        wireKeyboardViewCallbacks()
         setKeyboard(imeMode)
     }
 
@@ -1217,6 +1204,27 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
             openMoa.moeumKeyVisible != savedMode.showsMoeumKey) {
             keyboardViews = keyboardViews + (IMEMode.IME_KO to buildKoView())
             wireKoViewCallbacks()
+        }
+    }
+
+    /**
+     * 키보드 뷰들의 편집 요청 콜백을 연결한다.
+     * buildKeyboardViews()로 뷰를 새로 만들 때마다(입력 뷰 생성, 스킨 변경, 구성 변경) 호출해야 한다.
+     * 누락되면 숫자/특수문자/전화 키패드와 영어 키보드의 길게 누르기 '수정'이 아무 동작도 하지 않는다.
+     */
+    private fun wireKeyboardViewCallbacks() {
+        wireKoViewCallbacks()
+        (keyboardViews[IMEMode.IME_EN] as? QuertyView)?.onEditPhraseRequest = { key ->
+            showPhraseEditForm(key)
+        }
+        (keyboardViews[IMEMode.IME_KO_NUMBER] as? NumberView)?.onEditNumberLongKeyRequest = { key ->
+            showPhraseEditForm(key)
+        }
+        (keyboardViews[IMEMode.IME_KO_PUNCTUATION] as? PunctuationView)?.onEditNumberLongKeyRequest = { key ->
+            showPhraseEditForm(key)
+        }
+        (keyboardViews[IMEMode.IME_KO_PHONE] as? PhoneView)?.onEditNumberLongKeyRequest = { key ->
+            showPhraseEditForm(key)
         }
     }
 
@@ -1845,7 +1853,7 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
         super.onConfigurationChanged(newConfig)
         if (this::keyboardViews.isInitialized) {
             keyboardViews = buildKeyboardViews()
-            wireKoViewCallbacks()
+            wireKeyboardViewCallbacks()
             if (this::binding.isInitialized) {
                 applyKeyboardLayout()
                 setKeyboard(imeMode)
