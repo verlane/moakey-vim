@@ -1,10 +1,13 @@
 package dev.bsb.moakeyvim.settings
 
 import android.os.Bundle
+import android.util.TypedValue
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.color.MaterialColors
 import dev.bsb.moakeyvim.R
 import dev.bsb.moakeyvim.databinding.ActivityShortcutSettingsBinding
 import dev.bsb.moakeyvim.quickphrase.NumberLongKey
@@ -15,6 +18,7 @@ import dev.bsb.moakeyvim.quickphrase.QwertyLongKey
 class ShortcutSettingsActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityShortcutSettingsBinding
+    private val longKeyValueViews = mutableMapOf<PhraseKey, TextView>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,74 +44,50 @@ class ShortcutSettingsActivity : AppCompatActivity() {
         QuickPhraseKey.values().forEach { key ->
             quickPhraseItemView(key).setOnClickListener { showEditDialog(key) }
         }
-        QwertyLongKey.values().forEach { key ->
-            qwertyLongKeyItemView(key).setOnClickListener { showEditDialog(key) }
-        }
-        buildNumberLongKeyItems()
+        buildLongKeyItems(binding.qwertyLongKeyContainer, QwertyLongKey.values())
+        buildLongKeyItems(binding.numberLongKeyContainer, NumberLongKey.values())
     }
 
     private fun refreshAllDisplays() {
         QuickPhraseKey.values().forEach { key ->
             quickPhraseValueView(key).text = key.getPhrase(this)
         }
-        QwertyLongKey.values().forEach { key ->
-            qwertyLongKeyValueView(key).text = key.getPhrase(this)
-        }
-        refreshNumberLongKeyDisplays()
+        longKeyValueViews.forEach { (key, view) -> view.text = key.getPhrase(this) }
     }
 
-    private fun buildNumberLongKeyItems() {
-        val container = binding.numberLongKeyContainer
+    private fun buildLongKeyItems(container: LinearLayout, keys: Array<out PhraseKey>) {
+        val density = resources.displayMetrics.density
+        val dp2 = (2 * density).toInt()
+        val dp12 = (12 * density).toInt()
+        val dp16 = (16 * density).toInt()
+        val itemBackground = TypedValue().also {
+            theme.resolveAttribute(android.R.attr.selectableItemBackground, it, true)
+        }.resourceId
+        val valueColor = MaterialColors.getColor(
+            container, com.google.android.material.R.attr.colorOnSurfaceVariant
+        )
         container.removeAllViews()
-        NumberLongKey.values().forEach { key ->
-            val dp12 = (12 * resources.displayMetrics.density).toInt()
-            val dp16 = (16 * resources.displayMetrics.density).toInt()
-            val labelView = android.widget.TextView(this).apply {
-                text = getString(R.string.settings_number_long_key_label_format, key.digit)
+        keys.forEach { key ->
+            val labelView = TextView(this).apply {
+                text = getString(R.string.settings_long_key_label_format, key.displayName)
                 textSize = 16f
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                )
             }
-            val valueView = android.widget.TextView(this).apply {
-                id = android.view.View.generateViewId()
-                tag = key.name
-                text = key.getPhrase(this@ShortcutSettingsActivity)
+            val valueView = TextView(this).apply {
                 textSize = 14f
-                setTextColor(android.graphics.Color.parseColor("#888888"))
-                setPadding(0, (2 * resources.displayMetrics.density).toInt(), 0, 0)
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                )
+                setTextColor(valueColor)
+                setPadding(0, dp2, 0, 0)
             }
-            val itemView = LinearLayout(this).apply {
+            longKeyValueViews[key] = valueView
+            container.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp16, dp12, dp16, dp12)
                 isClickable = true
                 isFocusable = true
-                setBackgroundResource(android.R.attr.selectableItemBackground.let {
-                    val tv = android.util.TypedValue()
-                    theme.resolveAttribute(it, tv, true)
-                    tv.resourceId
-                })
+                setBackgroundResource(itemBackground)
                 addView(labelView)
                 addView(valueView)
                 setOnClickListener { showEditDialog(key) }
-            }
-            container.addView(itemView)
-        }
-    }
-
-    private fun refreshNumberLongKeyDisplays() {
-        val container = binding.numberLongKeyContainer
-        for (i in 0 until container.childCount) {
-            val item = container.getChildAt(i) as? LinearLayout ?: continue
-            val valueView = item.getChildAt(1) as? android.widget.TextView ?: continue
-            val keyName = valueView.tag as? String ?: continue
-            val key = NumberLongKey.values().find { it.name == keyName } ?: continue
-            valueView.text = key.getPhrase(this)
+            })
         }
     }
 
@@ -162,25 +142,5 @@ class ShortcutSettingsActivity : AppCompatActivity() {
         QuickPhraseKey.SSANGDIGEUT -> binding.quickPhraseSsangdigeutValue
         QuickPhraseKey.SSANGGIYEOK -> binding.quickPhraseSsanggiyeokValue
         QuickPhraseKey.SSANGSIOT -> binding.quickPhraseSsangsiotValue
-    }
-
-    private fun qwertyLongKeyItemView(key: QwertyLongKey) = when (key) {
-        QwertyLongKey.Z -> binding.qwertyLongKeyZItem
-        QwertyLongKey.X -> binding.qwertyLongKeyXItem
-        QwertyLongKey.C -> binding.qwertyLongKeyCItem
-        QwertyLongKey.V -> binding.qwertyLongKeyVItem
-        QwertyLongKey.B -> binding.qwertyLongKeyBItem
-        QwertyLongKey.N -> binding.qwertyLongKeyNItem
-        QwertyLongKey.M -> binding.qwertyLongKeyMItem
-    }
-
-    private fun qwertyLongKeyValueView(key: QwertyLongKey) = when (key) {
-        QwertyLongKey.Z -> binding.qwertyLongKeyZValue
-        QwertyLongKey.X -> binding.qwertyLongKeyXValue
-        QwertyLongKey.C -> binding.qwertyLongKeyCValue
-        QwertyLongKey.V -> binding.qwertyLongKeyVValue
-        QwertyLongKey.B -> binding.qwertyLongKeyBValue
-        QwertyLongKey.N -> binding.qwertyLongKeyNValue
-        QwertyLongKey.M -> binding.qwertyLongKeyMValue
     }
 }

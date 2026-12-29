@@ -171,19 +171,12 @@
     <string name="settings_quick_phrase_edit_hint">단축키를 입력하세요</string>
     <string name="settings_quick_phrase_reset">기본값</string>
     <string name="settings_qwerty_long_key_section">영어 단축키</string>
-    <string name="settings_qwerty_long_key_z_label">z 단축키</string>
-    <string name="settings_qwerty_long_key_x_label">x 단축키</string>
-    <string name="settings_qwerty_long_key_c_label">c 단축키</string>
-    <string name="settings_qwerty_long_key_v_label">v 단축키</string>
-    <string name="settings_qwerty_long_key_b_label">b 단축키</string>
-    <string name="settings_qwerty_long_key_n_label">n 단축키</string>
-    <string name="settings_qwerty_long_key_m_label">m 단축키</string>
     <string name="settings_qwerty_long_key_edit_hint">단축키를 입력하세요</string>
     <string name="settings_qwerty_long_key_reset">기본값</string>
     <string name="settings_qwerty_long_key_save">저장</string>
     <string name="settings_qwerty_long_key_cancel">취소</string>
     <string name="settings_number_long_key_section">숫자 단축키</string>
-    <string name="settings_number_long_key_label_format">%s 단축키</string>
+    <string name="settings_long_key_label_format">%s 단축키</string>
     <string name="number_long_key_edit_hint">단축키를 입력하세요</string>
     <string name="number_long_key_edit_title">숫자 단축키 수정</string>
 

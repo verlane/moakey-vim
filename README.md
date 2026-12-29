@@ -42,7 +42,7 @@
 | **하드웨어 키보드** | Hardware Keyboard | Caps Lock → Ctrl 리매핑, 단축키 커스터마이징 |
 | **클립보드 관리** | Clipboard Manager | 복사 히스토리, URL 미리보기, 핀 고정, 편집 |
 | **단축어** | Hotstring | 트리거 입력 시 자동으로 텍스트 치환 (예: `ㅇㄴ` → `안녕하세요`) |
-| **단축키** | Shortcut Keys | 자음·모음 키 길게 눌러 커스텀 문자·문구 입력 |
+| **단축키** | Shortcut Keys | 자음·모음·영문·숫자 키 길게 눌러 커스텀 문자·문구 입력 |
 | **단어 학습 & 추천** | Word Suggestion | 입력 빈도 기반 한국어/영어 자동완성 |
 | **제스처 각도 조절** | Gesture Angle | 모음 판정 각도를 직접 조정 |
 | **플로팅 인디케이터** | Floating Indicator | 화면 위에 떠 있는 키보드 상태 표시 |
