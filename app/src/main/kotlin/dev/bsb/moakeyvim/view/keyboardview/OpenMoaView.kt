@@ -32,6 +32,7 @@ import dev.bsb.moakeyvim.view.keytouchlistener.LanguageKeyTouchListener
 import dev.bsb.moakeyvim.view.keytouchlistener.RepeatKeyTouchListener
 import dev.bsb.moakeyvim.view.keytouchlistener.SimpleKeyTouchListener
 import dev.bsb.moakeyvim.view.keytouchlistener.SpaceKeyTouchListener
+import dev.bsb.moakeyvim.quickphrase.JaumLongKey
 import dev.bsb.moakeyvim.quickphrase.PhraseKey
 import dev.bsb.moakeyvim.quickphrase.UserCharKey
 import dev.bsb.moakeyvim.view.keytouchlistener.QwertyKeyTouchListener
@@ -141,6 +142,16 @@ class OpenMoaView : ConstraintLayout, KoinComponent {
             tieutBadge.text = QuickPhraseRepository.getFirstChar(context, QuickPhraseKey.TIEUT)
             chieutBadge.text = QuickPhraseRepository.getFirstChar(context, QuickPhraseKey.CHIEUT)
             pieupBadge.text = QuickPhraseRepository.getFirstChar(context, QuickPhraseKey.PIEUP)
+            bieupBadge.text = JaumLongKey.BIEUP.getPhrase(context).take(1)
+            jieutBadge.text = JaumLongKey.JIEUT.getPhrase(context).take(1)
+            digeutBadge.text = JaumLongKey.DIGEUT.getPhrase(context).take(1)
+            giyeokBadge.text = JaumLongKey.GIYEOK.getPhrase(context).take(1)
+            siotBadge.text = JaumLongKey.SIOT.getPhrase(context).take(1)
+            mieumBadge.text = JaumLongKey.MIEUM.getPhrase(context).take(1)
+            nieunBadge.text = JaumLongKey.NIEUN.getPhrase(context).take(1)
+            ieungBadge.text = JaumLongKey.IEUNG.getPhrase(context).take(1)
+            rieulBadge.text = JaumLongKey.RIEUL.getPhrase(context).take(1)
+            hieutBadge.text = JaumLongKey.HIEUT.getPhrase(context).take(1)
         }
         moakeyBinding?.apply {
             ssangbieupBadge.text = QuickPhraseRepository.getFirstChar(context, QuickPhraseKey.SSANGBIEUP)
@@ -152,6 +163,16 @@ class OpenMoaView : ConstraintLayout, KoinComponent {
             tieutBadge.text = QuickPhraseRepository.getFirstChar(context, QuickPhraseKey.TIEUT)
             chieutBadge.text = QuickPhraseRepository.getFirstChar(context, QuickPhraseKey.CHIEUT)
             pieupBadge.text = QuickPhraseRepository.getFirstChar(context, QuickPhraseKey.PIEUP)
+            bieupBadge.text = JaumLongKey.BIEUP.getPhrase(context).take(1)
+            jieutBadge.text = JaumLongKey.JIEUT.getPhrase(context).take(1)
+            digeutBadge.text = JaumLongKey.DIGEUT.getPhrase(context).take(1)
+            giyeokBadge.text = JaumLongKey.GIYEOK.getPhrase(context).take(1)
+            siotBadge.text = JaumLongKey.SIOT.getPhrase(context).take(1)
+            mieumBadge.text = JaumLongKey.MIEUM.getPhrase(context).take(1)
+            nieunBadge.text = JaumLongKey.NIEUN.getPhrase(context).take(1)
+            ieungBadge.text = JaumLongKey.IEUNG.getPhrase(context).take(1)
+            rieulBadge.text = JaumLongKey.RIEUL.getPhrase(context).take(1)
+            hieutBadge.text = JaumLongKey.HIEUT.getPhrase(context).take(1)
         }
     }
 
@@ -185,7 +206,7 @@ class OpenMoaView : ConstraintLayout, KoinComponent {
         val b = twoHandBinding ?: return
         val quickPhraseMenuPopup = QuickPhraseMenuPopup(context)
         val resolver: (String) -> String = ::resolveJaumPreview
-        val phraseListener = { key: String, phraseKey: QuickPhraseKey ->
+        val phraseListener = { key: String, phraseKey: PhraseKey ->
             JaumKeyTouchListener(context, key, previewController, phraseKey, quickPhraseMenuPopup, jaumPreviewResolver = resolver)
                 .also { it.onEditPhraseRequest = { k -> onEditPhraseRequest?.invoke(k) } }
         }
@@ -209,20 +230,20 @@ class OpenMoaView : ConstraintLayout, KoinComponent {
                 SimpleKeyTouchListener(context, SpecialKeyMessage(SpecialKey.EMOJI))
             )
             caretKey.setOnTouchListener(userCharListener(UserCharKey.CARET))
-            bieupKey.setOnTouchListener(JaumKeyTouchListener(context, "ㅂ", previewController, numberChar = "1", jaumPreviewResolver = resolver))
-            jieutKey.setOnTouchListener(JaumKeyTouchListener(context, "ㅈ", previewController, numberChar = "2", jaumPreviewResolver = resolver))
-            digeutKey.setOnTouchListener(JaumKeyTouchListener(context, "ㄷ", previewController, numberChar = "3", jaumPreviewResolver = resolver))
-            giyeokKey.setOnTouchListener(JaumKeyTouchListener(context, "ㄱ", previewController, numberChar = "4", jaumPreviewResolver = resolver))
-            siotKey.setOnTouchListener(JaumKeyTouchListener(context, "ㅅ", previewController, numberChar = "5", jaumPreviewResolver = resolver))
+            bieupKey.setOnTouchListener(phraseListener("ㅂ", JaumLongKey.BIEUP))
+            jieutKey.setOnTouchListener(phraseListener("ㅈ", JaumLongKey.JIEUT))
+            digeutKey.setOnTouchListener(phraseListener("ㄷ", JaumLongKey.DIGEUT))
+            giyeokKey.setOnTouchListener(phraseListener("ㄱ", JaumLongKey.GIYEOK))
+            siotKey.setOnTouchListener(phraseListener("ㅅ", JaumLongKey.SIOT))
             backspaceKey.setOnTouchListener(
                 RepeatKeyTouchListener(context, SpecialKeyMessage(SpecialKey.BACKSPACE))
             )
             semicolonKey.setOnTouchListener(userCharListener(UserCharKey.SEMICOLON))
-            mieumKey.setOnTouchListener(JaumKeyTouchListener(context, "ㅁ", previewController, numberChar = "6", jaumPreviewResolver = resolver))
-            nieunKey.setOnTouchListener(JaumKeyTouchListener(context, "ㄴ", previewController, numberChar = "7", jaumPreviewResolver = resolver))
-            ieungKey.setOnTouchListener(JaumKeyTouchListener(context, "ㅇ", previewController, numberChar = "8", jaumPreviewResolver = resolver))
-            rieulKey.setOnTouchListener(JaumKeyTouchListener(context, "ㄹ", previewController, numberChar = "9", jaumPreviewResolver = resolver))
-            hieutKey.setOnTouchListener(JaumKeyTouchListener(context, "ㅎ", previewController, numberChar = "0", jaumPreviewResolver = resolver))
+            mieumKey.setOnTouchListener(phraseListener("ㅁ", JaumLongKey.MIEUM))
+            nieunKey.setOnTouchListener(phraseListener("ㄴ", JaumLongKey.NIEUN))
+            ieungKey.setOnTouchListener(phraseListener("ㅇ", JaumLongKey.IEUNG))
+            rieulKey.setOnTouchListener(phraseListener("ㄹ", JaumLongKey.RIEUL))
+            hieutKey.setOnTouchListener(phraseListener("ㅎ", JaumLongKey.HIEUT))
             asteriskKey.setOnTouchListener(userCharListener(UserCharKey.ASTERISK))
             kieukKey.setOnTouchListener(phraseListener("ㅋ", QuickPhraseKey.KIEUK))
             tieutKey.setOnTouchListener(phraseListener("ㅌ", QuickPhraseKey.TIEUT))
@@ -278,7 +299,7 @@ class OpenMoaView : ConstraintLayout, KoinComponent {
         applyMoeumKeyVisibility()
         val quickPhraseMenuPopup = QuickPhraseMenuPopup(context)
         val resolver: (String) -> String = ::resolveJaumPreview
-        val phraseListener = { key: String, phraseKey: QuickPhraseKey ->
+        val phraseListener = { key: String, phraseKey: PhraseKey ->
             JaumKeyTouchListener(context, key, previewController, phraseKey, quickPhraseMenuPopup, jaumPreviewResolver = resolver)
                 .also { it.onEditPhraseRequest = { k -> onEditPhraseRequest?.invoke(k) } }
         }
@@ -300,18 +321,18 @@ class OpenMoaView : ConstraintLayout, KoinComponent {
             ssangsiotKey.setOnTouchListener(phraseListener("ㅆ", QuickPhraseKey.SSANGSIOT))
             exclamationKey.setOnTouchListener(userCharListener(UserCharKey.EXCLAMATION))
             caretKey.setOnTouchListener(userCharListener(UserCharKey.CARET))
-            bieupKey.setOnTouchListener(JaumKeyTouchListener(context, "ㅂ", previewController, numberChar = "1", jaumPreviewResolver = resolver))
-            jieutKey.setOnTouchListener(JaumKeyTouchListener(context, "ㅈ", previewController, numberChar = "2", jaumPreviewResolver = resolver))
-            digeutKey.setOnTouchListener(JaumKeyTouchListener(context, "ㄷ", previewController, numberChar = "3", jaumPreviewResolver = resolver))
-            giyeokKey.setOnTouchListener(JaumKeyTouchListener(context, "ㄱ", previewController, numberChar = "4", jaumPreviewResolver = resolver))
-            siotKey.setOnTouchListener(JaumKeyTouchListener(context, "ㅅ", previewController, numberChar = "5", jaumPreviewResolver = resolver))
+            bieupKey.setOnTouchListener(phraseListener("ㅂ", JaumLongKey.BIEUP))
+            jieutKey.setOnTouchListener(phraseListener("ㅈ", JaumLongKey.JIEUT))
+            digeutKey.setOnTouchListener(phraseListener("ㄷ", JaumLongKey.DIGEUT))
+            giyeokKey.setOnTouchListener(phraseListener("ㄱ", JaumLongKey.GIYEOK))
+            siotKey.setOnTouchListener(phraseListener("ㅅ", JaumLongKey.SIOT))
             questionKey.setOnTouchListener(userCharListener(UserCharKey.QUESTION))
             semicolonKey.setOnTouchListener(userCharListener(UserCharKey.SEMICOLON))
-            mieumKey.setOnTouchListener(JaumKeyTouchListener(context, "ㅁ", previewController, numberChar = "6", jaumPreviewResolver = resolver))
-            nieunKey.setOnTouchListener(JaumKeyTouchListener(context, "ㄴ", previewController, numberChar = "7", jaumPreviewResolver = resolver))
-            ieungKey.setOnTouchListener(JaumKeyTouchListener(context, "ㅇ", previewController, numberChar = "8", jaumPreviewResolver = resolver))
-            rieulKey.setOnTouchListener(JaumKeyTouchListener(context, "ㄹ", previewController, numberChar = "9", jaumPreviewResolver = resolver))
-            hieutKey.setOnTouchListener(JaumKeyTouchListener(context, "ㅎ", previewController, numberChar = "0", jaumPreviewResolver = resolver))
+            mieumKey.setOnTouchListener(phraseListener("ㅁ", JaumLongKey.MIEUM))
+            nieunKey.setOnTouchListener(phraseListener("ㄴ", JaumLongKey.NIEUN))
+            ieungKey.setOnTouchListener(phraseListener("ㅇ", JaumLongKey.IEUNG))
+            rieulKey.setOnTouchListener(phraseListener("ㄹ", JaumLongKey.RIEUL))
+            hieutKey.setOnTouchListener(phraseListener("ㅎ", JaumLongKey.HIEUT))
             dotKey.setOnTouchListener(userCharListener(UserCharKey.DOT))
             asteriskKey.setOnTouchListener(userCharListener(UserCharKey.ASTERISK))
             kieukKey.setOnTouchListener(phraseListener("ㅋ", QuickPhraseKey.KIEUK))

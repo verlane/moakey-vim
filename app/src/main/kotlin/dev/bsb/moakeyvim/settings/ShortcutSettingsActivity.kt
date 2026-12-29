@@ -10,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.color.MaterialColors
 import dev.bsb.moakeyvim.R
 import dev.bsb.moakeyvim.databinding.ActivityShortcutSettingsBinding
+import dev.bsb.moakeyvim.quickphrase.JaumLongKey
 import dev.bsb.moakeyvim.quickphrase.NumberLongKey
 import dev.bsb.moakeyvim.quickphrase.PhraseKey
 import dev.bsb.moakeyvim.quickphrase.QuickPhraseKey
@@ -44,6 +45,7 @@ class ShortcutSettingsActivity : AppCompatActivity() {
         QuickPhraseKey.values().forEach { key ->
             quickPhraseItemView(key).setOnClickListener { showEditDialog(key) }
         }
+        buildLongKeyItems(binding.jaumLongKeyContainer, JaumLongKey.values())
         buildLongKeyItems(binding.qwertyLongKeyContainer, QwertyLongKey.values())
         buildLongKeyItems(binding.numberLongKeyContainer, NumberLongKey.values())
     }

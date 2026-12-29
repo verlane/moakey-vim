@@ -9,6 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import dev.bsb.moakeyvim.clipboard.ClipboardEntry
 import dev.bsb.moakeyvim.hotstring.HotstringRule
+import dev.bsb.moakeyvim.quickphrase.JaumLongKey
 import dev.bsb.moakeyvim.quickphrase.QuickPhraseKey
 import dev.bsb.moakeyvim.quickphrase.QwertyLongKey
 
@@ -17,6 +18,7 @@ class SettingsImportParseTest {
     private val allowedKeys: Set<String> = buildSet {
         addAll(SettingsPreferences.ALL_KEYS)
         QuickPhraseKey.values().forEach { add(it.prefKey) }
+        JaumLongKey.values().forEach { add(it.prefKey) }
         QwertyLongKey.values().forEach { add(it.prefKey) }
     }
 
@@ -27,6 +29,7 @@ class SettingsImportParseTest {
 
     private val booleanKeys = setOf(
         SettingsPreferences.KEY_KEY_PREVIEW,
+        SettingsPreferences.KEY_SPACE_SWIPE_CURSOR,
         SettingsPreferences.KEY_AUTO_SPACE_PERIOD,
         SettingsPreferences.KEY_AUTO_CAPITALIZE_ENGLISH,
         SettingsPreferences.KEY_HOTSTRING_ENABLED,
@@ -48,6 +51,7 @@ class SettingsImportParseTest {
             put(SettingsPreferences.KEY_HOTSTRING_ENABLED, false)
             put(SettingsPreferences.KEY_WORD_SUGGESTION_ENABLED, true)
             put(SettingsPreferences.KEY_CLIPBOARD_ENABLED, true)
+            put(SettingsPreferences.KEY_SPACE_SWIPE_CURSOR, false)
             put(SettingsPreferences.KEY_AUTO_SPACE_PERIOD, false)
             put(SettingsPreferences.KEY_AUTO_CAPITALIZE_ENGLISH, true)
             put(SettingsPreferences.KEY_KOREAN_WORD_SUGGESTION_ENABLED, true)

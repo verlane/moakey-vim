@@ -139,14 +139,14 @@ class SuggestionBarView @JvmOverloads constructor(
         }
     }
 
-    fun showClipboard(text: String, onPaste: (String) -> Unit) {
+    fun showClipboard(text: String, isSensitive: Boolean, onPaste: (String) -> Unit) {
         container.removeAllViews()
         container.gravity = Gravity.CENTER
         scrollView.scrollTo(0, 0)
         leftActions.visibility = VISIBLE
         rightActions.visibility = VISIBLE
         val isOneHand = SettingsPreferences.getOneHandMode(context).isReduced
-        val displayText = stripUrlPrefix(text)
+        val displayText = if (isSensitive) SENSITIVE_MASK else stripUrlPrefix(text)
         // displayText 기준으로 판정 — 표시 길이는 URL 프리픽스 제거 후 텍스트 기준이어야 함
         val isWide = TextWidthClassifier.isWideGlyphText(displayText)
         val maxLen = when {
@@ -399,6 +399,7 @@ class SuggestionBarView @JvmOverloads constructor(
     }
 
     companion object {
+        private const val SENSITIVE_MASK = "••••••"
         private const val TAG_CLIPBOARD_CHIP = "clipboard_chip"
         private const val TAG_HOTSTRING_WORD = "hotstring_word"
         private const val TEXT_SIZE_SP = 15.3f

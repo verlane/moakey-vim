@@ -142,6 +142,8 @@
     <string name="settings_space_long_press_ime_picker">키보드 선택(기본)</string>
     <string name="settings_space_long_press_switch_language">언어 전환</string>
     <string name="settings_space_long_press_none">없음</string>
+    <string name="settings_space_swipe_cursor_title">스페이스 밀어서 커서 이동</string>
+    <string name="settings_space_swipe_cursor_description">스페이스 바를 좌우로 밀면 커서가 따라 움직입니다</string>
     <string name="settings_keyboard_skin_title">키보드 스킨</string>
     <string name="settings_keyboard_skin_white">화이트(기본)</string>
     <string name="settings_keyboard_skin_dark_gray">다크그레이</string>
@@ -158,7 +160,7 @@
     <string name="settings_enter_long_press_switch_language">언어 전환</string>
     <string name="settings_enter_long_press_none">없음</string>
 
-    <string name="settings_quick_phrase_section">한글 단축키</string>
+    <string name="settings_quick_phrase_section">한글 단축키 (모아키 자판)</string>
     <string name="settings_quick_phrase_kieuk_label">ㅋ 단축키</string>
     <string name="settings_quick_phrase_tieut_label">ㅌ 단축키</string>
     <string name="settings_quick_phrase_chieut_label">ㅊ 단축키</string>
@@ -170,7 +172,7 @@
     <string name="settings_quick_phrase_ssangsiot_label">ㅆ 단축키</string>
     <string name="settings_quick_phrase_edit_hint">단축키를 입력하세요</string>
     <string name="settings_quick_phrase_reset">기본값</string>
-    <string name="settings_qwerty_long_key_section">영어 단축키</string>
+    <string name="settings_qwerty_long_key_section">영어 단축키 (두벌식 자판과 공용)</string>
     <string name="settings_qwerty_long_key_edit_hint">단축키를 입력하세요</string>
     <string name="settings_qwerty_long_key_reset">기본값</string>
     <string name="settings_qwerty_long_key_save">저장</string>
@@ -194,6 +196,10 @@
     <string name="settings_hotstring_add">+ 추가</string>
     <string name="settings_hotstring_trigger_hint">입력할 글자 (예: ㅇㄷㄹㅇㄷ)</string>
     <string name="settings_hotstring_expansion_hint">바뀔 문구 (예: 안드로이드)</string>
+    <string name="settings_hotstring_token_help">{날짜}는 오늘 날짜로, {클립보드}는 마지막에 복사한 내용으로 바뀝니다. 날짜 모양은 {날짜:yyyy/MM/dd}처럼 정할 수 있습니다.</string>
+    <string name="settings_hotstring_insert_date">+ 날짜</string>
+    <string name="settings_hotstring_insert_clipboard">+ 클립보드</string>
+    <string name="hotstring_clipboard_empty">클립보드가 비어 있어요</string>
     <string name="settings_hotstring_duplicate_confirm">같은 트리거가 이미 있어요. 덮어쓸까요?</string>
     <string name="settings_hotstring_delete_confirm">이 치환을 삭제할까요?</string>
     <string name="settings_hotstring_trigger_empty">트리거를 입력해 주세요</string>

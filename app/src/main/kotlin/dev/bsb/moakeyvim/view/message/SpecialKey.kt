@@ -10,6 +10,8 @@ enum class SpecialKey {
     BACKSPACE,
     COPY,
     COPY_ALL,
+    CURSOR_LEFT,
+    CURSOR_RIGHT,
     CUT,
     CUT_ALL,
     DELETE,

@@ -73,6 +73,13 @@
             android:negativeButtonText="@string/dialog_close"
             app:icon="@drawable/ic_pref_space" />
 
+        <SwitchPreferenceCompat
+            app:key="space_swipe_cursor"
+            app:title="@string/settings_space_swipe_cursor_title"
+            app:summary="@string/settings_space_swipe_cursor_description"
+            app:defaultValue="true"
+            app:icon="@drawable/ic_pref_space" />
+
         <ListPreference
             app:key="enter_long_press_action"
             app:title="@string/settings_enter_long_press_title"
