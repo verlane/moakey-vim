@@ -64,9 +64,11 @@ import dev.bsb.moakeyvim.view.keyboardview.qwerty.QuertyKoView
 import dev.bsb.moakeyvim.databinding.OpenMoaImeBinding
 import dev.bsb.moakeyvim.hangul.HangulAssembler
 import dev.bsb.moakeyvim.hardware.HardwareKeyboardController
+import dev.bsb.moakeyvim.hotstring.HotstringExpander
 import dev.bsb.moakeyvim.hotstring.HotstringMatcher
 import dev.bsb.moakeyvim.hotstring.HotstringRepository
 import dev.bsb.moakeyvim.hotstring.HotstringRule
+import dev.bsb.moakeyvim.quickphrase.JaumLongKey
 import dev.bsb.moakeyvim.quickphrase.NumberLongKey
 import dev.bsb.moakeyvim.quickphrase.PhraseKey
 import dev.bsb.moakeyvim.quickphrase.QuickPhraseKey
@@ -77,6 +79,7 @@ import android.widget.LinearLayout
 import android.widget.Toast
 import dev.bsb.moakeyvim.clipboard.ClipboardEntry
 import dev.bsb.moakeyvim.clipboard.ClipboardRepository
+import dev.bsb.moakeyvim.clipboard.isSensitive
 import dev.bsb.moakeyvim.settings.SettingsActivity
 import dev.bsb.moakeyvim.settings.SettingsPreferences
 import dev.bsb.moakeyvim.view.keyboardview.*
@@ -84,6 +87,7 @@ import dev.bsb.moakeyvim.view.keyboardview.qwerty.QuertyView
 import dev.bsb.moakeyvim.view.message.SpecialKey
 import dev.bsb.moakeyvim.view.skin.SkinApplier
 import java.io.Serializable
+import java.time.LocalDateTime
 import kotlin.math.roundToInt
 
 class OpenMoaIME : InputMethodService(), KoinComponent {
@@ -175,8 +179,8 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
     private var clipboardManager: ClipboardManager? = null
     private val clipboardListener = ClipboardManager.OnPrimaryClipChangedListener {
         if (!isPasswordField && config.clipboardEnabled) {
-            getClipboardText()?.let {
-                ClipboardRepository.add(this, it)
+            getClipboardContent()?.takeUnless { it.isSensitive }?.let {
+                ClipboardRepository.add(this, it.text)
                 if (isClipboardPanelVisible && this::binding.isInitialized) {
                     binding.clipboardPanel.refresh(this)
                 }
@@ -217,7 +221,9 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
         finishComposing()
         deactivateSuggestionBar()
         if (!isPasswordField) {
-            getClipboardText()?.let { ClipboardRepository.add(this, it) }
+            getClipboardContent()?.takeUnless { it.isSensitive }?.let {
+                ClipboardRepository.add(this, it.text)
+            }
         }
         ClipboardRepository.purgeExpired(this)
         binding.clipboardPanel.refresh(this)
@@ -352,9 +358,9 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
                 onCopy = { sendKeyDownUpEvent(KeyEvent.KEYCODE_C, KeyEvent.META_CTRL_ON) },
             )
         } else {
-            val clipText = getClipboardText()
-            if (clipText != null) {
-                binding.wordSuggestionBar.showClipboard(clipText) { text ->
+            val clip = getClipboardContent()
+            if (clip != null) {
+                binding.wordSuggestionBar.showClipboard(clip.text, clip.isSensitive) { text ->
                     val formEditText = activeFormEditText
                     if (formEditText != null) {
                         val cursor = formEditText.selectionStart.coerceAtLeast(0)
@@ -377,11 +383,14 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
         binding.wordSuggestionBar.visibility = View.VISIBLE
     }
 
-    private fun getClipboardText(): String? {
+    private data class ClipboardContent(val text: String, val isSensitive: Boolean)
+
+    private fun getClipboardContent(): ClipboardContent? {
         return try {
             val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            val item = clipboard?.primaryClip?.getItemAt(0) ?: return null
-            item.coerceToText(this)?.toString()?.takeIf { it.isNotBlank() }
+            val clip = clipboard?.primaryClip ?: return null
+            clip.getItemAt(0).coerceToText(this)?.toString()?.takeIf { it.isNotBlank() }
+                ?.let { ClipboardContent(it, clip.description.isSensitive()) }
         } catch (_: Exception) {
             null
         }
@@ -442,16 +451,21 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
         }
     }
 
-    private fun onSuggestionPicked(word: String, isHotstring: Boolean) {
+    private fun onSuggestionPicked(picked: String, isHotstring: Boolean) {
         val formEditText = activeFormEditText
         if (formEditText != null) {
             val cursor = formEditText.selectionStart.coerceAtLeast(0)
             val textBefore = formEditText.text.substring(0, cursor)
             val wordStart = textBefore.indexOfLast { it == ' ' || it == '\n' } + 1
             hangulAssembler.clear()
-            formEditText.text.replace(wordStart, cursor, word)
-            formEditText.setSelection(wordStart + word.length)
+            formEditText.text.replace(wordStart, cursor, picked)
+            formEditText.setSelection(wordStart + picked.length)
             refreshFormSuggestions(formEditText)
+            return
+        }
+        val word = if (isHotstring) expandHotstringTokens(picked) else picked
+        if (word == null) {
+            Toast.makeText(this, getString(R.string.hotstring_clipboard_empty), Toast.LENGTH_SHORT).show()
             return
         }
         if (isHotstring) {
@@ -617,6 +631,23 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
         }
     }
 
+    /**
+     * 스페이스를 밀어 커서를 한 칸 옮긴다. 글의 끝에서도 계속 밀기 쉬운데, 그때 방향키를 보내면
+     * 앱이 다른 버튼으로 포커스를 옮길 수 있어 더 갈 글자가 있을 때만 보낸다.
+     */
+    private fun moveCursorBySwipe(forward: Boolean) {
+        hotstringBuffer = ""
+        learnComposingWordIfInDictionary()
+        if (composingText.isNotEmpty()) finishComposing()
+        val ic = currentInputConnection ?: return
+        if (lastSelStart == lastSelEnd) {
+            val adjacent = if (forward) ic.getTextAfterCursor(1, 0) else ic.getTextBeforeCursor(1, 0)
+            // null은 앱이 지원하지 않는 경우이므로 막지 않음
+            if (adjacent != null && adjacent.isEmpty()) return
+        }
+        sendKeyDownUpEvent(if (forward) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT)
+    }
+
     private fun isTextEmpty(): Boolean {
         val text = currentInputConnection?.getExtractedText(ExtractedTextRequest(), 0)
         return (text?.text ?: "") == ""
@@ -775,6 +806,8 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
                                     sendKeyDownUpEvent(KeyEvent.KEYCODE_DPAD_DOWN)
                                 }
                             }
+                            SpecialKey.CURSOR_LEFT -> moveCursorBySwipe(forward = false)
+                            SpecialKey.CURSOR_RIGHT -> moveCursorBySwipe(forward = true)
                             SpecialKey.COPY_ALL -> {
                                 hotstringBuffer = ""
                                 finishComposing()
@@ -1344,6 +1377,9 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
         null
     }
 
+    private fun expandHotstringTokens(template: String): String? =
+        HotstringExpander.expand(template, LocalDateTime.now()) { getClipboardContent()?.text }
+
     private fun tryExpandHotstring(): Boolean {
         if (!isHotstringEnabled) return false
         if (isPasswordField) return false
@@ -1370,6 +1406,7 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
         }
 
         val match = HotstringMatcher.findMatch(buffer, rules) ?: return false
+        val expansion = expandHotstringTokens(match.expansion) ?: return false
 
         ic.beginBatchEdit()
         try {
@@ -1378,9 +1415,9 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
                 ic.setSelection(selEnd, selEnd)
             }
             ic.deleteSurroundingText(match.trigger.length + inlineCompletionLen, 0)
-            ic.commitText(match.expansion, 1)
+            ic.commitText(expansion, 1)
             lastHotstringTrigger = match.trigger
-            lastHotstringExpansion = match.expansion
+            lastHotstringExpansion = expansion
         } finally {
             ic.endBatchEdit()
         }
@@ -1656,7 +1693,7 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
                 }
                 key.setPhrase(this@OpenMoaIME, phrase)
                 when (key) {
-                    is QuickPhraseKey -> (keyboardViews[IMEMode.IME_KO] as? OpenMoaView)?.refreshQuickPhraseBadges()
+                    is QuickPhraseKey, is JaumLongKey -> (keyboardViews[IMEMode.IME_KO] as? OpenMoaView)?.refreshQuickPhraseBadges()
                     is UserCharKey -> (keyboardViews[IMEMode.IME_KO] as? OpenMoaView)?.refreshUserCharLabels()
                     else -> Unit
                 }
@@ -1734,6 +1771,14 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
                     if (editText.maxLines > 1) {
                         editText.text.replace(cursor, selEnd, "\n")
                     }
+                }
+                SpecialKey.CURSOR_LEFT -> {
+                    hangulAssembler.clear()
+                    binding.wordSuggestionBar.onCursorLeft?.invoke()
+                }
+                SpecialKey.CURSOR_RIGHT -> {
+                    hangulAssembler.clear()
+                    binding.wordSuggestionBar.onCursorRight?.invoke()
                 }
                 else -> hangulAssembler.clear()
             }

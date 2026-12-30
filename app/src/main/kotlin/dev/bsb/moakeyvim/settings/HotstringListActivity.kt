@@ -13,6 +13,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import dev.bsb.moakeyvim.R
 import dev.bsb.moakeyvim.databinding.ActivityHotstringListBinding
+import dev.bsb.moakeyvim.hotstring.HotstringExpander
 import dev.bsb.moakeyvim.hotstring.HotstringRepository
 import dev.bsb.moakeyvim.hotstring.HotstringRule
 import dev.bsb.moakeyvim.hotstring.HotstringSortOrder
@@ -180,8 +181,35 @@ class HotstringListActivity : AppCompatActivity() {
             setSingleLine(true)
         }
 
+        val dp8 = dp16 / 2
+        val tokenRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            listOf(
+                R.string.settings_hotstring_insert_date to HotstringExpander.DATE_TOKEN,
+                R.string.settings_hotstring_insert_clipboard to HotstringExpander.CLIPBOARD_TOKEN,
+            ).forEach { (labelResId, token) ->
+                addView(TextView(this@HotstringListActivity).apply {
+                    text = getString(labelResId)
+                    textSize = 14f
+                    setPadding(dp8, dp8, dp8, dp8)
+                    setOnClickListener {
+                        val start = expansionEdit.selectionStart.coerceAtLeast(0)
+                        val end = expansionEdit.selectionEnd.coerceAtLeast(start)
+                        expansionEdit.text.replace(start, end, token)
+                    }
+                })
+            }
+        }
+        val tokenHelp = TextView(this).apply {
+            text = getString(R.string.settings_hotstring_token_help)
+            textSize = 12f
+            setPadding(dp8, 0, dp8, 0)
+        }
+
         container.addView(triggerEdit)
         container.addView(expansionEdit)
+        container.addView(tokenRow)
+        container.addView(tokenHelp)
 
         AlertDialog.Builder(this)
             .setTitle(existing?.trigger ?: getString(R.string.settings_hotstring_add))

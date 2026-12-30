@@ -2,16 +2,13 @@ package dev.bsb.moakeyvim.view.keytouchlistener
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.view.MotionEvent
 import android.view.View
 import dev.bsb.moakeyvim.hangul.HangulPreviewComposer
 import dev.bsb.moakeyvim.hangul.MoeumGestureProcessor
-import dev.bsb.moakeyvim.quickphrase.QuickPhraseKey
-import dev.bsb.moakeyvim.quickphrase.QuickPhraseRepository
-import dev.bsb.moakeyvim.settings.PhraseEditActivity
+import dev.bsb.moakeyvim.quickphrase.PhraseKey
 import dev.bsb.moakeyvim.view.message.StringKeyMessage
 import dev.bsb.moakeyvim.view.preview.KeyPreviewController
 import dev.bsb.moakeyvim.view.preview.QuickPhraseMenuPopup
@@ -21,19 +18,12 @@ class JaumKeyTouchListener(
     private val context: Context,
     private val key: String,
     private val previewController: KeyPreviewController? = null,
-    private val quickPhraseKey: QuickPhraseKey? = null,
+    private val longKey: PhraseKey,
     private val quickPhraseMenuPopup: QuickPhraseMenuPopup? = null,
-    private val numberChar: String? = null,
     private val jaumPreviewResolver: ((String) -> String)? = null,
 ) : BaseKeyTouchListener(context) {
 
-    var onEditPhraseRequest: ((QuickPhraseKey) -> Unit)? = null
-
-    init {
-        require(quickPhraseKey == null || numberChar == null) {
-            "quickPhraseKey and numberChar cannot both be set"
-        }
-    }
+    var onEditPhraseRequest: ((PhraseKey) -> Unit)? = null
 
     private var startX = 0f
     private var startY = 0f
@@ -48,14 +38,8 @@ class JaumKeyTouchListener(
     private val longPressRunnable = Runnable {
         val view = anchorView ?: return@Runnable
         isLongPressed = true
-        val phraseKey = quickPhraseKey
-        if (phraseKey != null) {
-            previewController?.hide()
-            val phrase = QuickPhraseRepository.getPhrase(context, phraseKey)
-            quickPhraseMenuPopup?.show(view, phrase)
-        } else if (numberChar != null) {
-            previewController?.update(view, numberChar)
-        }
+        previewController?.hide()
+        quickPhraseMenuPopup?.show(view, longKey.getPhrase(context))
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -70,13 +54,12 @@ class JaumKeyTouchListener(
                 isLongPressed = false
                 cachedGestureThreshold = config.gestureThreshold
                 moeumGestureProcessor.clear()
-                if (quickPhraseKey != null || numberChar != null) {
-                    handler.postDelayed(longPressRunnable, config.longPressThresholdTime)
-                }
+                handler.postDelayed(longPressRunnable, config.longPressThresholdTime)
                 previewController?.show(view, jaumPreviewResolver?.invoke(key) ?: key)
             }
             MotionEvent.ACTION_MOVE -> {
-                if (isLongPressed && numberChar != null) {
+                if (isLongPressed) {
+                    quickPhraseMenuPopup?.updateSelectionByDelta(motionEvent.x - longPressStartX, view.width)
                     return true
                 }
                 val currentX = motionEvent.x
@@ -108,39 +91,17 @@ class JaumKeyTouchListener(
                     val resolved = moeumGestureProcessor.resolveMoeumList()
                     previewController?.update(view, HangulPreviewComposer.compose(key, resolved))
                 }
-                if (isLongPressed && quickPhraseKey != null) {
-                    val dx = motionEvent.x - longPressStartX
-                    quickPhraseMenuPopup?.updateSelectionByDelta(dx, view.width)
-                }
             }
             MotionEvent.ACTION_UP -> {
                 handler.removeCallbacks(longPressRunnable)
                 previewController?.hide()
                 if (isLongPressed) {
                     isLongPressed = false
-                    val phraseKey = quickPhraseKey
-                    if (phraseKey != null) {
-                        when (quickPhraseMenuPopup?.confirmAndDismiss()) {
-                            QuickPhraseMenuPopup.MenuItem.PHRASE_PREVIEW -> {
-                                sendKeyMessage(StringKeyMessage(QuickPhraseRepository.getPhrase(context, phraseKey)))
-                            }
-                            QuickPhraseMenuPopup.MenuItem.EDIT -> {
-                                val handler = onEditPhraseRequest
-                                if (handler != null) {
-                                    handler(phraseKey)
-                                } else {
-                                    val intent = Intent(context, PhraseEditActivity::class.java).apply {
-                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                        putExtra(PhraseEditActivity.EXTRA_TYPE, PhraseEditActivity.TYPE_KOREAN)
-                                        putExtra(PhraseEditActivity.EXTRA_KEY, phraseKey.name)
-                                    }
-                                    context.startActivity(intent)
-                                }
-                            }
-                            else -> Unit
-                        }
-                    } else if (numberChar != null) {
-                        sendKeyMessage(StringKeyMessage(numberChar))
+                    when (quickPhraseMenuPopup?.confirmAndDismiss()) {
+                        QuickPhraseMenuPopup.MenuItem.PHRASE_PREVIEW ->
+                            sendKeyMessage(StringKeyMessage(longKey.getPhrase(context)))
+                        QuickPhraseMenuPopup.MenuItem.EDIT -> onEditPhraseRequest?.invoke(longKey)
+                        else -> Unit
                     }
                 } else {
                     // 탭 또는 제스처 종료: 자음 + 합성 모음 전송 (모든 자음 키 공통)

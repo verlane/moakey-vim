@@ -27,6 +27,7 @@ object SettingsPreferences {
     const val KEY_KEY_PREVIEW = "key_preview_enabled"
     const val KEY_LONG_PRESS_TIME = "long_press_time"
     const val KEY_SPACE_LONG_PRESS_ACTION = "space_long_press_action"
+    const val KEY_SPACE_SWIPE_CURSOR = "space_swipe_cursor"
     const val KEY_AUTO_SPACE_PERIOD = "auto_space_period"
     const val KEY_KEYBOARD_SKIN = "keyboard_skin"
     const val KEY_AUTO_CAPITALIZE_ENGLISH = "auto_capitalize_english"
@@ -62,6 +63,7 @@ object SettingsPreferences {
         KEY_KEY_PREVIEW,
         KEY_LONG_PRESS_TIME,
         KEY_SPACE_LONG_PRESS_ACTION,
+        KEY_SPACE_SWIPE_CURSOR,
         KEY_AUTO_SPACE_PERIOD,
         KEY_KEYBOARD_SKIN,
         KEY_AUTO_CAPITALIZE_ENGLISH,
@@ -117,6 +119,9 @@ object SettingsPreferences {
 
     fun getKeyboardSkin(context: Context): KeyboardSkin =
         KeyboardSkin.fromString(prefs(context).getString(KEY_KEYBOARD_SKIN, null))
+
+    fun getSpaceSwipeCursor(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_SPACE_SWIPE_CURSOR, true)
 
     fun getAutoSpacePeriod(context: Context): Boolean =
         prefs(context).getBoolean(KEY_AUTO_SPACE_PERIOD, false)

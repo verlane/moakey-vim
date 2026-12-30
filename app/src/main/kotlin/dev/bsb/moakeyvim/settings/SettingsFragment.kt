@@ -37,6 +37,7 @@ import dev.bsb.moakeyvim.config.OneHandMode
 import dev.bsb.moakeyvim.config.SoundType
 import dev.bsb.moakeyvim.config.SoundVolume
 import dev.bsb.moakeyvim.config.SpaceLongPressAction
+import dev.bsb.moakeyvim.quickphrase.JaumLongKey
 import dev.bsb.moakeyvim.quickphrase.NumberLongKey
 import dev.bsb.moakeyvim.quickphrase.QuickPhraseKey
 import dev.bsb.moakeyvim.quickphrase.QwertyLongKey
@@ -57,6 +58,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
         private val BOOLEAN_KEYS = setOf(
             SettingsPreferences.KEY_KEY_PREVIEW,
+            SettingsPreferences.KEY_SPACE_SWIPE_CURSOR,
             SettingsPreferences.KEY_AUTO_SPACE_PERIOD,
             SettingsPreferences.KEY_AUTO_CAPITALIZE_ENGLISH,
             SettingsPreferences.KEY_HOTSTRING_ENABLED,
@@ -73,6 +75,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
             buildSet {
                 addAll(SettingsPreferences.ALL_KEYS)
                 QuickPhraseKey.values().forEach { add(it.prefKey) }
+                JaumLongKey.values().forEach { add(it.prefKey) }
                 QwertyLongKey.values().forEach { add(it.prefKey) }
                 NumberLongKey.values().forEach { add(it.prefKey) }
             }

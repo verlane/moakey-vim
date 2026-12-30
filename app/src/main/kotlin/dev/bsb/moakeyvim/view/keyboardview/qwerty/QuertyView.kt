@@ -74,6 +74,16 @@ open class QuertyView : ConstraintLayout, KoinComponent {
     }
     private val configurableLongKeyPairs by lazy {
         listOf(
+            binding.qKey to QwertyLongKey.Q, binding.wKey to QwertyLongKey.W,
+            binding.eKey to QwertyLongKey.E, binding.rKey to QwertyLongKey.R,
+            binding.tKey to QwertyLongKey.T, binding.yKey to QwertyLongKey.Y,
+            binding.uKey to QwertyLongKey.U, binding.iKey to QwertyLongKey.I,
+            binding.oKey to QwertyLongKey.O, binding.pKey to QwertyLongKey.P,
+            binding.aKey to QwertyLongKey.A, binding.sKey to QwertyLongKey.S,
+            binding.dKey to QwertyLongKey.D, binding.fKey to QwertyLongKey.F,
+            binding.gKey to QwertyLongKey.G, binding.hKey to QwertyLongKey.H,
+            binding.jKey to QwertyLongKey.J, binding.kKey to QwertyLongKey.K,
+            binding.lKey to QwertyLongKey.L,
             binding.zKey to QwertyLongKey.Z, binding.xKey to QwertyLongKey.X,
             binding.cKey to QwertyLongKey.C, binding.vKey to QwertyLongKey.V,
             binding.bKey to QwertyLongKey.B, binding.nKey to QwertyLongKey.N,
@@ -106,6 +116,8 @@ open class QuertyView : ConstraintLayout, KoinComponent {
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         prefs.registerOnSharedPreferenceChangeListener(prefChangeListener)
+        // 화면에서 떨어져 있는 동안(다른 자판 표시 중) 바뀐 설정은 리스너가 받지 못하므로 다시 읽음
+        updateConfigurableKeyHints()
     }
 
     override fun onDetachedFromWindow() {
@@ -247,33 +259,6 @@ open class QuertyView : ConstraintLayout, KoinComponent {
 
     @SuppressLint("ClickableViewAccessibility")
     private fun setAlphaKeyTouchListeners() {
-        val fixedLongKeyPairs = listOf(
-            binding.qKey to "#", binding.wKey to "&", binding.eKey to "%",
-            binding.rKey to "+", binding.tKey to "=", binding.yKey to "_",
-            binding.uKey to "\\", binding.iKey to "|", binding.oKey to "<", binding.pKey to ">",
-            binding.aKey to "-", binding.sKey to "@", binding.dKey to "*",
-            binding.fKey to "^", binding.gKey to ":", binding.hKey to ";",
-            binding.jKey to "(", binding.kKey to ")", binding.lKey to "~",
-        )
-        fixedLongKeyPairs.forEach { (view, longKey) ->
-            view.apply {
-                keyHint = longKey
-                setOnTouchListener(QwertyKeyTouchListener(
-                    context,
-                    previewController,
-                    { longKey },
-                    onTap = {
-                        val key = text.toString()
-                        setShiftStatus(when (shiftKeyStatus) {
-                            ShiftKeyStatus.ENABLED -> ShiftKeyStatus.DISABLED
-                            else -> shiftKeyStatus
-                        })
-                        // 단모음 자판에서 자모가 없는 자리(빈 키)는 무반응
-                        if (key.isEmpty()) null else StringKeyMessage(key)
-                    }
-                ))
-            }
-        }
         configurableLongKeyListeners.clear()
         configurableLongKeyPairs.forEach { (view, longKeyEnum) ->
             val popup = QuickPhraseMenuPopup(context)
@@ -287,6 +272,7 @@ open class QuertyView : ConstraintLayout, KoinComponent {
                         ShiftKeyStatus.ENABLED -> ShiftKeyStatus.DISABLED
                         else -> shiftKeyStatus
                     })
+                    // 단모음 자판에서 자모가 없는 자리(빈 키)는 무반응
                     if (key.isEmpty()) null else StringKeyMessage(key)
                 },
                 quickPhraseMenuPopup = popup,
