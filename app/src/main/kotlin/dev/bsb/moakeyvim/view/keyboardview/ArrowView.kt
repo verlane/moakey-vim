@@ -142,7 +142,7 @@ class ArrowView : ConstraintLayout {
                 SimpleKeyTouchListener(context, SpecialKeyMessage(SpecialKey.PASTE))
             )
             backspaceKey.setOnTouchListener(
-                RepeatKeyTouchListener(context, SpecialKeyMessage(SpecialKey.BACKSPACE))
+                RepeatKeyTouchListener(context, SpecialKeyMessage(SpecialKey.BACKSPACE), accelerate = true)
             )
             languageKeyListener?.cancel()
             languageKeyListener = LanguageKeyTouchListener(context)

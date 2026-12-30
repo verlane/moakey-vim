@@ -89,7 +89,7 @@ class PhoneView : ConstraintLayout, KoinComponent {
     private fun setOnStaticKeyListeners() {
         binding.apply {
             backspaceKey.setOnTouchListener(
-                RepeatKeyTouchListener(context, SpecialKeyMessage(SpecialKey.BACKSPACE))
+                RepeatKeyTouchListener(context, SpecialKeyMessage(SpecialKey.BACKSPACE), accelerate = true)
             )
             minusKey.setOnTouchListener(SimpleKeyTouchListener(context, StringKeyMessage("-")))
             dotKey.setOnTouchListener(SimpleKeyTouchListener(context, StringKeyMessage(".")))

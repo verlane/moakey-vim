@@ -223,6 +223,7 @@
     <string name="settings_sound_title">키 사운드</string>
     <string name="settings_sound_volume_title">소리 크기</string>
     <string name="settings_sound_volume_off">끔(기본)</string>
+    <string name="settings_sound_volume_very_low">아주 작게</string>
     <string name="settings_sound_volume_low">작게</string>
     <string name="settings_sound_volume_medium">보통</string>
     <string name="settings_sound_volume_high">크게</string>

@@ -80,7 +80,7 @@ class NumberView : ConstraintLayout, KoinComponent {
             dotKey.setOnTouchListener(SimpleKeyTouchListener(context, StringKeyMessage(".")))
             slashKey.setOnTouchListener(SimpleKeyTouchListener(context, StringKeyMessage("/")))
             backspaceKey.setOnTouchListener(
-                RepeatKeyTouchListener(context, SpecialKeyMessage(SpecialKey.BACKSPACE))
+                RepeatKeyTouchListener(context, SpecialKeyMessage(SpecialKey.BACKSPACE), accelerate = true)
             )
             languageKeyListener?.cancel()
             languageKeyListener = LanguageKeyTouchListener(context)
