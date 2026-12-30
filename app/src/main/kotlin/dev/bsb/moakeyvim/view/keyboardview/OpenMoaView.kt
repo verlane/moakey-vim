@@ -236,7 +236,7 @@ class OpenMoaView : ConstraintLayout, KoinComponent {
             giyeokKey.setOnTouchListener(phraseListener("ㄱ", JaumLongKey.GIYEOK))
             siotKey.setOnTouchListener(phraseListener("ㅅ", JaumLongKey.SIOT))
             backspaceKey.setOnTouchListener(
-                RepeatKeyTouchListener(context, SpecialKeyMessage(SpecialKey.BACKSPACE))
+                RepeatKeyTouchListener(context, SpecialKeyMessage(SpecialKey.BACKSPACE), accelerate = true)
             )
             semicolonKey.setOnTouchListener(userCharListener(UserCharKey.SEMICOLON))
             mieumKey.setOnTouchListener(phraseListener("ㅁ", JaumLongKey.MIEUM))
@@ -340,7 +340,7 @@ class OpenMoaView : ConstraintLayout, KoinComponent {
             chieutKey.setOnTouchListener(phraseListener("ㅊ", QuickPhraseKey.CHIEUT))
             pieupKey.setOnTouchListener(phraseListener("ㅍ", QuickPhraseKey.PIEUP))
             backspaceKey.setOnTouchListener(
-                RepeatKeyTouchListener(context, SpecialKeyMessage(SpecialKey.BACKSPACE))
+                RepeatKeyTouchListener(context, SpecialKeyMessage(SpecialKey.BACKSPACE), accelerate = true)
             )
             emojiKey.setOnTouchListener(
                 SimpleKeyTouchListener(context, SpecialKeyMessage(SpecialKey.EMOJI))

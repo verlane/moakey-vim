@@ -52,7 +52,7 @@ class EmojiView : ConstraintLayout {
             SimpleKeyTouchListener(context, SpecialKeyMessage(SpecialKey.EMOJI))
         )
         binding.backspaceKey.setOnTouchListener(
-            RepeatKeyTouchListener(context, SpecialKeyMessage(SpecialKey.BACKSPACE))
+            RepeatKeyTouchListener(context, SpecialKeyMessage(SpecialKey.BACKSPACE), accelerate = true)
         )
         enterKeyListener = EnterKeyTouchListener(context)
         binding.enterKey.setOnTouchListener(enterKeyListener)
