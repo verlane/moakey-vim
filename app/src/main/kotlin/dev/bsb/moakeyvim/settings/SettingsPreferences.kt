@@ -167,6 +167,10 @@ object SettingsPreferences {
     fun getMoeumHoldTime(context: Context): MoeumHoldTime =
         MoeumHoldTime.fromString(prefs(context).getString(KEY_MOEUM_HOLD_TIME, null))
 
+    fun setMoeumHoldTime(context: Context, value: MoeumHoldTime) {
+        prefs(context).edit().putString(KEY_MOEUM_HOLD_TIME, value.name).apply()
+    }
+
     fun getHotstringEnabled(context: Context): Boolean =
         prefs(context).getBoolean(KEY_HOTSTRING_ENABLED, false)
 

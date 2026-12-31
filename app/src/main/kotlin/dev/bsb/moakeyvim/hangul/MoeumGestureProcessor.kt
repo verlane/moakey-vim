@@ -8,7 +8,7 @@ class MoeumGestureProcessor {
         moeumList.add(moeum)
     }
 
-    /** 민 채 멈췄을 때 ㅏㅓㅗㅜ를 ㅑㅕㅛㅠ로, ㅡ를 ㅢ로 바꾼다. 바꿀 수 없는 상태면 아무것도 하지 않고 false. */
+    /** 민 채 멈췄을 때 ㅏㅓㅗㅜㅐㅔ를 ㅑㅕㅛㅠㅒㅖ로, ㅡ를 ㅢ로 바꾼다. 바꿀 수 없는 상태면 아무것도 하지 않고 false. */
     fun appendHold(): Boolean {
         if (!isHoldable(resolveMoeumList())) return false
         moeumList.add(HOLD)
@@ -31,6 +31,7 @@ class MoeumGestureProcessor {
                     else -> moeum
                 }
                 "ㅐ" -> when (nextMoeum) {
+                    HOLD -> "ㅒ"
                     "ㅏ" -> "ㅑ"
                     // non-strict
                     "ㅡR", "ㅣR" -> "ㅑ"
@@ -50,6 +51,7 @@ class MoeumGestureProcessor {
                     else -> moeum
                 }
                 "ㅔ" -> when (nextMoeum) {
+                    HOLD -> "ㅖ"
                     "ㅓ" -> "ㅕ"
                     // non-strict
                     "ㅡL", "ㅣL" -> "ㅕ"
@@ -180,7 +182,7 @@ class MoeumGestureProcessor {
 
     companion object {
         private const val HOLD = "HOLD"
-        private val HOLDABLE_MOEUMS = setOf("ㅏ", "ㅓ", "ㅗ", "ㅜ", "ㅡ")
+        private val HOLDABLE_MOEUMS = setOf("ㅏ", "ㅓ", "ㅗ", "ㅜ", "ㅐ", "ㅔ", "ㅡ")
 
         fun isHoldable(moeum: String?): Boolean = moeum in HOLDABLE_MOEUMS
     }

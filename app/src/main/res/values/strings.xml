@@ -98,6 +98,8 @@
     <string name="gesture_length_label">%ddp</string>
     <string name="gesture_section_length">길이 조절</string>
     <string name="gesture_section_angle">각도 조절</string>
+    <string name="gesture_section_hold_time">멈춤 시간 조절</string>
+    <string name="gesture_hold_time_description">민 채 이 시간만큼 멈추면 ㅏ는 ㅑ, ㅐ는 ㅒ, ㅡ는 ㅢ처럼 바뀝니다.</string>
     <string name="gesture_angle_reset">초기화</string>
     <string name="gesture_angle_cancel">취소</string>
     <string name="action_close">닫기</string>
@@ -136,8 +138,7 @@
     <string name="settings_long_press_time_500">0.5초(기본)</string>
     <string name="settings_long_press_time_1000">1.0초</string>
     <string name="settings_long_press_time_1500">1.5초</string>
-    <string name="settings_moeum_hold_time_title">밀고 멈춰서 ㅑㅕㅛㅠㅢ 입력</string>
-    <string name="settings_moeum_hold_time_dialog_title">멈춤 인식 시간</string>
+    <string name="settings_moeum_hold_time_title">멈춤 시간(ㅏ→ㅑ, ㅡ→ㅢ)</string>
     <string name="settings_moeum_hold_time_off">사용 안 함</string>
     <string name="settings_moeum_hold_time_200">0.2초</string>
     <string name="settings_moeum_hold_time_300">0.3초(기본)</string>

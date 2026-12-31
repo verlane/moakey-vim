@@ -27,7 +27,6 @@
         <ListPreference
             app:key="moeum_hold_time"
             app:title="@string/settings_moeum_hold_time_title"
-            app:dialogTitle="@string/settings_moeum_hold_time_dialog_title"
             app:useSimpleSummaryProvider="true"
             android:negativeButtonText="@string/dialog_close"
             app:icon="@drawable/ic_pref_timer" />

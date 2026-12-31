@@ -158,6 +158,14 @@ class MoeumGestureProcessorTest {
     }
 
     @Test
+    fun `ㅐ와 ㅔ에서 멈추면 ㅒ와 ㅖ`() {
+        assertEquals("ㅒ", resolveAfterHold(listOf("ㅏ", "ㅓ")))
+        assertEquals("ㅖ", resolveAfterHold(listOf("ㅓ", "ㅏ")))
+        assertEquals("ㅒ", resolveAfterHold(listOf("ㅏ", "ㅓ"), listOf("ㅏ")))
+        assertEquals("ㅖ", resolveAfterHold(listOf("ㅓ", "ㅏ"), listOf("ㅓ")))
+    }
+
+    @Test
     fun `ㅡ로 보이는 모든 상태에서 멈추면 ㅢ`() {
         listOf(
             listOf("ㅡL"), listOf("ㅡL", "ㅓ"), listOf("ㅡL", "ㅜ"),
@@ -198,7 +206,7 @@ class MoeumGestureProcessorTest {
     fun `바꿀 수 없는 상태에서는 멈춰도 변화 없음`() {
         listOf(
             emptyList(), listOf("ㅣL"), listOf("ㅣR"), listOf("ㅣL", "ㅓ"),
-            listOf("ㅓ", "ㅏ"), listOf("ㅗ", "ㅏ"), listOf("ㅡL", "ㅣL"),
+            listOf("ㅗ", "ㅏ"), listOf("ㅗ", "ㅜ"), listOf("ㅜ", "ㅓ"), listOf("ㅡL", "ㅣL"),
         ).forEach { moeums ->
             val processor = MoeumGestureProcessor()
             moeums.forEach { processor.appendMoeum(it) }

@@ -9,8 +9,9 @@ class MoeumHoldTimeTest {
 
     @Test
     fun `저장된 값이 없거나 알 수 없으면 기본값 0_3초`() {
-        assertEquals(MoeumHoldTime.MS_300, MoeumHoldTime.fromString(null))
-        assertEquals(MoeumHoldTime.MS_300, MoeumHoldTime.fromString("MS_9999"))
+        assertEquals(MoeumHoldTime.MS_300, MoeumHoldTime.DEFAULT)
+        assertEquals(MoeumHoldTime.DEFAULT, MoeumHoldTime.fromString(null))
+        assertEquals(MoeumHoldTime.DEFAULT, MoeumHoldTime.fromString("MS_9999"))
     }
 
     @Test
