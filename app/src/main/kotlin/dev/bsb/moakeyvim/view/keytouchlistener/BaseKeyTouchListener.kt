@@ -50,13 +50,17 @@ open class BaseKeyTouchListener(context: Context) : OnTouchListener, KoinCompone
     }
 
     protected fun playFeedback() {
-        val strength = config.hapticStrength
-        if (strength != HapticStrength.OFF) {
-            feedbackPlayer.playHaptic(strength.durationMs, strength.amplitude)
-        }
+        playHapticFeedback()
         val volume = config.soundVolume
         if (volume != SoundVolume.OFF) {
             feedbackPlayer.playSound(config.soundType.effectId, volume.volume)
+        }
+    }
+
+    protected fun playHapticFeedback() {
+        val strength = config.hapticStrength
+        if (strength != HapticStrength.OFF) {
+            feedbackPlayer.playHaptic(strength.durationMs, strength.amplitude)
         }
     }
 

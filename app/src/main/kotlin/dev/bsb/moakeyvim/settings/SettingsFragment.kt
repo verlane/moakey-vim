@@ -33,6 +33,7 @@ import dev.bsb.moakeyvim.config.HapticStrength
 import dev.bsb.moakeyvim.config.KeyboardSkin
 import dev.bsb.moakeyvim.config.KeypadHeight
 import dev.bsb.moakeyvim.config.LongPressTime
+import dev.bsb.moakeyvim.config.MoeumHoldTime
 import dev.bsb.moakeyvim.config.OneHandMode
 import dev.bsb.moakeyvim.config.SoundType
 import dev.bsb.moakeyvim.config.SoundVolume
@@ -129,6 +130,8 @@ class SettingsFragment : PreferenceFragmentCompat() {
             ?.setupEnum(HangulInputMode.values(), { it.labelResId }, HangulInputMode.TWO_HAND_MOAKEY)
         pref<ListPreference>(SettingsPreferences.KEY_LANDSCAPE_KO_LAYOUT)
             ?.setupEnum(LandscapeKoLayout.values(), { it.labelResId }, LandscapeKoLayout.NONE)
+        pref<ListPreference>(SettingsPreferences.KEY_MOEUM_HOLD_TIME)
+            ?.setupEnum(MoeumHoldTime.values(), { it.labelResId }, MoeumHoldTime.MS_300)
         pref<ListPreference>(SettingsPreferences.KEY_KEYBOARD_SKIN)
             ?.setupEnum(KeyboardSkin.values(), { it.labelResId }, KeyboardSkin.WHITE)
         pref<ListPreference>(SettingsPreferences.KEY_KEYPAD_HEIGHT)

@@ -7,6 +7,8 @@ class Config(private val context: Context) {
     val longPressRepeatTime: Long = 50L
     val longPressThresholdTime: Long
         get() = SettingsPreferences.getLongPressTime(context).millis
+    val moeumHoldTime: MoeumHoldTime
+        get() = SettingsPreferences.getMoeumHoldTime(context)
     val gestureThreshold: Float
         get() {
             val dp = SettingsPreferences.getGestureThreshold(context)

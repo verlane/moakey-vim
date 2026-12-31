@@ -8,6 +8,13 @@ class MoeumGestureProcessor {
         moeumList.add(moeum)
     }
 
+    /** 민 채 멈췄을 때 ㅏㅓㅗㅜ를 ㅑㅕㅛㅠ로, ㅡ를 ㅢ로 바꾼다. 바꿀 수 없는 상태면 아무것도 하지 않고 false. */
+    fun appendHold(): Boolean {
+        if (!isHoldable(resolveMoeumList())) return false
+        moeumList.add(HOLD)
+        return true
+    }
+
     fun clear() {
         moeumList.clear()
     }
@@ -17,6 +24,7 @@ class MoeumGestureProcessor {
         for (nextMoeum in moeumList) {
             moeum = when (moeum) {
                 "ㅏ" -> when (nextMoeum) {
+                    HOLD -> "ㅑ"
                     "ㅓ" -> "ㅐ"
                     // non-strict
                     "ㅗ", "ㅜ", "ㅡL", "ㅣL" -> "ㅐ"
@@ -35,6 +43,7 @@ class MoeumGestureProcessor {
                     else -> moeum
                 }
                 "ㅓ" -> when (nextMoeum) {
+                    HOLD -> "ㅕ"
                     "ㅏ" -> "ㅔ"
                     // non-strict
                     "ㅗ", "ㅜ", "ㅡR", "ㅣR" -> "ㅔ"
@@ -53,6 +62,7 @@ class MoeumGestureProcessor {
                     else -> moeum
                 }
                 "ㅗ" -> when (nextMoeum) {
+                    HOLD -> "ㅛ"
                     "ㅏ" -> "ㅘ"
                     "ㅜ" -> "ㅚ"
                     // non-strict
@@ -75,6 +85,7 @@ class MoeumGestureProcessor {
                     else -> moeum
                 }
                 "ㅜ" -> when (nextMoeum) {
+                    HOLD -> "ㅠ"
                     "ㅓ" -> "ㅝ"
                     "ㅗ" -> "ㅟ"
                     // non-strict
@@ -97,33 +108,39 @@ class MoeumGestureProcessor {
                     else -> moeum
                 }
                 "ㅡL" -> when (nextMoeum) {
+                    HOLD -> "ㅢ"
                     "ㅏ", "ㅜ" -> "ㅡLㅜ"
                     "ㅓ", "ㅗ" -> "ㅡLㅓ"
                     "ㅣL", "ㅣR" -> "ㅢ"
                     else -> moeum
                 }
                 "ㅡLㅓ" -> when (nextMoeum) {
+                    HOLD -> "ㅢ"
                     "ㅓ", "ㅗ" -> "ㅓ"
                     "ㅣL", "ㅣR" -> "ㅢ"
                     else -> moeum
                 }
                 "ㅡLㅜ" -> when (nextMoeum) {
+                    HOLD -> "ㅢ"
                     "ㅏ", "ㅜ" -> "ㅜ"
                     "ㅣL", "ㅣR" -> "ㅢ"
                     else -> moeum
                 }
                 "ㅡR" -> when (nextMoeum) {
+                    HOLD -> "ㅢ"
                     "ㅏ", "ㅗ" -> "ㅡRㅏ"
                     "ㅓ", "ㅜ" -> "ㅡRㅜ"
                     "ㅣL", "ㅣR" -> "ㅢ"
                     else -> moeum
                 }
                 "ㅡRㅏ" -> when (nextMoeum) {
+                    HOLD -> "ㅢ"
                     "ㅏ", "ㅗ" -> "ㅏ"
                     "ㅣL", "ㅣR" -> "ㅢ"
                     else -> moeum
                 }
                 "ㅡRㅜ" -> when (nextMoeum) {
+                    HOLD -> "ㅢ"
                     "ㅓ", "ㅜ" -> "ㅜ"
                     "ㅣL", "ㅣR" -> "ㅢ"
                     else -> moeum
@@ -159,6 +176,13 @@ class MoeumGestureProcessor {
             }
         }
         return moeum?.substring(0, 1)
+    }
+
+    companion object {
+        private const val HOLD = "HOLD"
+        private val HOLDABLE_MOEUMS = setOf("ㅏ", "ㅓ", "ㅗ", "ㅜ", "ㅡ")
+
+        fun isHoldable(moeum: String?): Boolean = moeum in HOLDABLE_MOEUMS
     }
 
 }

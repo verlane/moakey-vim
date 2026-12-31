@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.MotionEvent
 import android.view.View
+import dev.bsb.moakeyvim.config.MoeumHoldTime
 import dev.bsb.moakeyvim.hangul.HangulPreviewComposer
 import dev.bsb.moakeyvim.hangul.MoeumGestureProcessor
 import dev.bsb.moakeyvim.quickphrase.PhraseKey
@@ -31,6 +32,8 @@ class JaumKeyTouchListener(
     private var hasMoved = false
     private var isLongPressed = false
     private var cachedGestureThreshold = 0f
+    private var cachedMoeumHoldTime = MoeumHoldTime.OFF
+    private var resolvedMoeum: String? = null
     private val moeumGestureProcessor = MoeumGestureProcessor()
     private val handler = Handler(Looper.getMainLooper())
     private var anchorView: View? = null
@@ -40,6 +43,13 @@ class JaumKeyTouchListener(
         isLongPressed = true
         previewController?.hide()
         quickPhraseMenuPopup?.show(view, longKey.getPhrase(context))
+    }
+
+    private val moeumHoldRunnable = Runnable {
+        val view = anchorView ?: return@Runnable
+        if (!moeumGestureProcessor.appendHold()) return@Runnable
+        playHapticFeedback()
+        updateResolvedMoeum(view)
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -53,7 +63,10 @@ class JaumKeyTouchListener(
                 hasMoved = false
                 isLongPressed = false
                 cachedGestureThreshold = config.gestureThreshold
+                cachedMoeumHoldTime = config.moeumHoldTime
+                handler.removeCallbacks(moeumHoldRunnable)
                 moeumGestureProcessor.clear()
+                resolvedMoeum = null
                 handler.postDelayed(longPressRunnable, config.longPressThresholdTime)
                 previewController?.show(view, jaumPreviewResolver?.invoke(key) ?: key)
             }
@@ -88,12 +101,12 @@ class JaumKeyTouchListener(
                         else -> "ㅡL"
                     }
                     moeumGestureProcessor.appendMoeum(moeum)
-                    val resolved = moeumGestureProcessor.resolveMoeumList()
-                    previewController?.update(view, HangulPreviewComposer.compose(key, resolved))
+                    updateResolvedMoeum(view)
                 }
             }
             MotionEvent.ACTION_UP -> {
                 handler.removeCallbacks(longPressRunnable)
+                handler.removeCallbacks(moeumHoldRunnable)
                 previewController?.hide()
                 if (isLongPressed) {
                     isLongPressed = false
@@ -113,11 +126,24 @@ class JaumKeyTouchListener(
             }
             MotionEvent.ACTION_CANCEL -> {
                 handler.removeCallbacks(longPressRunnable)
+                handler.removeCallbacks(moeumHoldRunnable)
                 previewController?.hide()
                 quickPhraseMenuPopup?.dismiss()
                 isLongPressed = false
             }
         }
         return super.onTouch(view, motionEvent)
+    }
+
+    private fun updateResolvedMoeum(view: View) {
+        val resolved = moeumGestureProcessor.resolveMoeumList()
+        previewController?.update(view, HangulPreviewComposer.compose(key, resolved))
+        // 같은 방향으로 계속 미는 동안에는 모음이 그대로이므로 멈춤 시간을 처음부터 다시 재지 않음
+        if (resolved == resolvedMoeum) return
+        resolvedMoeum = resolved
+        handler.removeCallbacks(moeumHoldRunnable)
+        if (cachedMoeumHoldTime != MoeumHoldTime.OFF && MoeumGestureProcessor.isHoldable(resolved)) {
+            handler.postDelayed(moeumHoldRunnable, cachedMoeumHoldTime.millis)
+        }
     }
 }

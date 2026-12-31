@@ -1,7 +1,9 @@
 package dev.bsb.moakeyvim.hangul
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MoeumGestureProcessorTest {
@@ -136,6 +138,84 @@ class MoeumGestureProcessorTest {
 
     @Test
     fun `ㅡR+ㅏ+ㅏ = ㅏ (ㅡ축 right경로)`() = assertEquals("ㅏ", resolve("ㅡR", "ㅏ", "ㅏ"))
+
+    // --- 밀고 멈춤 ---
+
+    private fun resolveAfterHold(before: List<String>, after: List<String> = emptyList()): String? {
+        val processor = MoeumGestureProcessor()
+        before.forEach { processor.appendMoeum(it) }
+        processor.appendHold()
+        after.forEach { processor.appendMoeum(it) }
+        return processor.resolveMoeumList()
+    }
+
+    @Test
+    fun `한 방향으로 밀고 멈추면 ㅑㅕㅛㅠ`() {
+        assertEquals("ㅑ", resolveAfterHold(listOf("ㅏ")))
+        assertEquals("ㅕ", resolveAfterHold(listOf("ㅓ")))
+        assertEquals("ㅛ", resolveAfterHold(listOf("ㅗ")))
+        assertEquals("ㅠ", resolveAfterHold(listOf("ㅜ")))
+    }
+
+    @Test
+    fun `ㅡ로 보이는 모든 상태에서 멈추면 ㅢ`() {
+        listOf(
+            listOf("ㅡL"), listOf("ㅡL", "ㅓ"), listOf("ㅡL", "ㅜ"),
+            listOf("ㅡR"), listOf("ㅡR", "ㅏ"), listOf("ㅡR", "ㅜ"),
+        ).forEach { moeums ->
+            assertEquals("ㅢ", resolveAfterHold(moeums))
+            assertEquals("ㅢ", resolveAfterHold(moeums, listOf("ㅣR")))
+        }
+    }
+
+    @Test
+    fun `같은 방향으로 길게 밀다가 멈춰도 결과가 같음`() =
+        assertEquals("ㅕ", resolveAfterHold(listOf("ㅓ", "ㅓ", "ㅓ")))
+
+    @Test
+    fun `멈춘 뒤 같은 방향으로 더 밀어도 그대로`() {
+        assertEquals("ㅑ", resolveAfterHold(listOf("ㅏ"), listOf("ㅏ")))
+        assertEquals("ㅕ", resolveAfterHold(listOf("ㅓ"), listOf("ㅓ")))
+        assertEquals("ㅛ", resolveAfterHold(listOf("ㅗ"), listOf("ㅗ")))
+        assertEquals("ㅠ", resolveAfterHold(listOf("ㅜ"), listOf("ㅜ")))
+    }
+
+    @Test
+    fun `ㅕ에서 오른쪽으로 밀면 ㅖ`() {
+        assertEquals("ㅖ", resolveAfterHold(listOf("ㅓ"), listOf("ㅏ")))
+        assertEquals("ㅖ", resolveAfterHold(listOf("ㅓ"), listOf("ㅣR")))
+        assertEquals("ㅖ", resolveAfterHold(listOf("ㅓ"), listOf("ㅡR")))
+    }
+
+    @Test
+    fun `ㅑ에서 왼쪽으로 밀면 ㅒ`() {
+        assertEquals("ㅒ", resolveAfterHold(listOf("ㅏ"), listOf("ㅓ")))
+        assertEquals("ㅒ", resolveAfterHold(listOf("ㅏ"), listOf("ㅣL")))
+        assertEquals("ㅒ", resolveAfterHold(listOf("ㅏ"), listOf("ㅡL")))
+    }
+
+    @Test
+    fun `바꿀 수 없는 상태에서는 멈춰도 변화 없음`() {
+        listOf(
+            emptyList(), listOf("ㅣL"), listOf("ㅣR"), listOf("ㅣL", "ㅓ"),
+            listOf("ㅓ", "ㅏ"), listOf("ㅗ", "ㅏ"), listOf("ㅡL", "ㅣL"),
+        ).forEach { moeums ->
+            val processor = MoeumGestureProcessor()
+            moeums.forEach { processor.appendMoeum(it) }
+            val before = processor.resolveMoeumList()
+            assertFalse(processor.appendHold())
+            assertEquals(before, processor.resolveMoeumList())
+        }
+    }
+
+    @Test
+    fun `멈춤은 한 번만 적용됨`() {
+        val processor = MoeumGestureProcessor()
+        processor.appendMoeum("ㅓ")
+        assertTrue(processor.appendHold())
+        assertFalse(processor.appendHold())
+        assertEquals("ㅕ", processor.resolveMoeumList())
+    }
 
     // --- clear ---
 
