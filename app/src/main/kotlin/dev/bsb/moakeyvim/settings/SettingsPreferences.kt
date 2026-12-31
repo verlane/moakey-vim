@@ -11,6 +11,7 @@ import dev.bsb.moakeyvim.config.KeyboardSkin
 import dev.bsb.moakeyvim.config.SoundType
 import dev.bsb.moakeyvim.config.KeypadHeight
 import dev.bsb.moakeyvim.config.LongPressTime
+import dev.bsb.moakeyvim.config.MoeumHoldTime
 import dev.bsb.moakeyvim.config.OneHandMode
 import dev.bsb.moakeyvim.config.SoundVolume
 import dev.bsb.moakeyvim.config.SpaceLongPressAction
@@ -35,6 +36,7 @@ object SettingsPreferences {
     const val KEY_GESTURE_ANGLES = "gesture_angles"
     const val KEY_GESTURE_ANGLE_PRESET = "gesture_angle_preset"
     const val KEY_GESTURE_THRESHOLD = "gesture_threshold"
+    const val KEY_MOEUM_HOLD_TIME = "moeum_hold_time"
     const val KEY_HOTSTRING_ENABLED = "hotstring_enabled"
     const val KEY_HOTSTRING_SORT_ORDER = "hotstring_sort_order"
     const val KEY_HAPTIC_STRENGTH = "haptic_strength"
@@ -71,6 +73,7 @@ object SettingsPreferences {
         KEY_GESTURE_ANGLES,
         KEY_GESTURE_ANGLE_PRESET,
         KEY_GESTURE_THRESHOLD,
+        KEY_MOEUM_HOLD_TIME,
         KEY_HOTSTRING_ENABLED,
         KEY_HOTSTRING_SORT_ORDER,
         KEY_HAPTIC_STRENGTH,
@@ -159,6 +162,13 @@ object SettingsPreferences {
 
     fun setGestureThreshold(context: Context, value: Int) {
         prefs(context).edit().putString(KEY_GESTURE_THRESHOLD, value.toString()).apply()
+    }
+
+    fun getMoeumHoldTime(context: Context): MoeumHoldTime =
+        MoeumHoldTime.fromString(prefs(context).getString(KEY_MOEUM_HOLD_TIME, null))
+
+    fun setMoeumHoldTime(context: Context, value: MoeumHoldTime) {
+        prefs(context).edit().putString(KEY_MOEUM_HOLD_TIME, value.name).apply()
     }
 
     fun getHotstringEnabled(context: Context): Boolean =

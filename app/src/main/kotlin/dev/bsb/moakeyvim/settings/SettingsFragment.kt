@@ -33,6 +33,7 @@ import dev.bsb.moakeyvim.config.HapticStrength
 import dev.bsb.moakeyvim.config.KeyboardSkin
 import dev.bsb.moakeyvim.config.KeypadHeight
 import dev.bsb.moakeyvim.config.LongPressTime
+import dev.bsb.moakeyvim.config.MoeumHoldTime
 import dev.bsb.moakeyvim.config.OneHandMode
 import dev.bsb.moakeyvim.config.SoundType
 import dev.bsb.moakeyvim.config.SoundVolume
@@ -112,6 +113,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
     override fun onResume() {
         super.onResume()
         updateGestureAngleSummary()
+        updateMoeumHoldTime()
         updateOverlayPermissionSummary()
         preferenceManager.sharedPreferences
             ?.registerOnSharedPreferenceChangeListener(prefChangeListener)
@@ -129,6 +131,8 @@ class SettingsFragment : PreferenceFragmentCompat() {
             ?.setupEnum(HangulInputMode.values(), { it.labelResId }, HangulInputMode.TWO_HAND_MOAKEY)
         pref<ListPreference>(SettingsPreferences.KEY_LANDSCAPE_KO_LAYOUT)
             ?.setupEnum(LandscapeKoLayout.values(), { it.labelResId }, LandscapeKoLayout.NONE)
+        pref<ListPreference>(SettingsPreferences.KEY_MOEUM_HOLD_TIME)
+            ?.setupEnum(MoeumHoldTime.values(), { it.labelResId }, MoeumHoldTime.DEFAULT)
         pref<ListPreference>(SettingsPreferences.KEY_KEYBOARD_SKIN)
             ?.setupEnum(KeyboardSkin.values(), { it.labelResId }, KeyboardSkin.WHITE)
         pref<ListPreference>(SettingsPreferences.KEY_KEYPAD_HEIGHT)
@@ -286,6 +290,12 @@ class SettingsFragment : PreferenceFragmentCompat() {
         val preset = getString(SettingsPreferences.getGestureAnglePreset(ctx).labelResId)
         val threshold = SettingsPreferences.getGestureThreshold(ctx)
         pref<Preference>("pref_gesture_angle")?.summary = "$preset · ${threshold}dp"
+    }
+
+    // 긋기 조절 화면에서 바꾼 값을 목록 설정에도 반영
+    private fun updateMoeumHoldTime() {
+        pref<ListPreference>(SettingsPreferences.KEY_MOEUM_HOLD_TIME)?.value =
+            SettingsPreferences.getMoeumHoldTime(requireContext()).name
     }
 
     private fun <T : Enum<T>> ListPreference.setupEnum(

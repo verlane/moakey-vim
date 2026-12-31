@@ -10,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity
 import dev.bsb.moakeyvim.R
 import dev.bsb.moakeyvim.config.GestureAnglePreset
 import dev.bsb.moakeyvim.config.GestureAngles
+import dev.bsb.moakeyvim.config.MoeumHoldTime
 import dev.bsb.moakeyvim.databinding.ActivityGestureAngleBinding
 
 class GestureAngleActivity : AppCompatActivity() {
@@ -31,6 +32,7 @@ class GestureAngleActivity : AppCompatActivity() {
 
         setupSpinner()
         setupSeekBar()
+        setupHoldTimeSeekBar()
 
         binding.gestureAngleView.setAngles(currentAngles)
         binding.gestureAngleView.onAnglesChanged = { newAngles ->
@@ -65,6 +67,8 @@ class GestureAngleActivity : AppCompatActivity() {
         binding.gestureAngleView.setAngles(currentAngles)
         updateLengthLabel(currentThreshold)
         binding.gestureLengthSeekBar.progress = currentThreshold - 10
+        showHoldTime(MoeumHoldTime.DEFAULT)
+        SettingsPreferences.setMoeumHoldTime(this, MoeumHoldTime.DEFAULT)
         suppressSpinnerCallback = true
         binding.presetSpinner.setSelection(GestureAnglePreset.RIGHT_HAND.ordinal)
         binding.presetSpinner.post { suppressSpinnerCallback = false }
@@ -82,6 +86,28 @@ class GestureAngleActivity : AppCompatActivity() {
             override fun onStartTrackingTouch(seekBar: SeekBar?) {}
             override fun onStopTrackingTouch(seekBar: SeekBar?) { saveSettings() }
         })
+    }
+
+    private fun setupHoldTimeSeekBar() {
+        val holdTimes = MoeumHoldTime.values()
+        binding.moeumHoldTimeSeekBar.max = holdTimes.lastIndex
+        showHoldTime(SettingsPreferences.getMoeumHoldTime(this))
+        binding.moeumHoldTimeSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (!fromUser) return
+                showHoldTime(holdTimes[progress])
+                SettingsPreferences.setMoeumHoldTime(this@GestureAngleActivity, holdTimes[progress])
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        })
+    }
+
+    private fun showHoldTime(value: MoeumHoldTime) {
+        val label = getString(value.labelResId)
+        binding.moeumHoldTimeLabel.text = label
+        binding.moeumHoldTimeSeekBar.progress = value.ordinal
+        binding.moeumHoldTimeSeekBar.stateDescription = label
     }
 
     private fun saveSettings() {
