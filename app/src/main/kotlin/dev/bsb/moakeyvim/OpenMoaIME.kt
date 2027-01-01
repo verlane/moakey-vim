@@ -1089,15 +1089,17 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
             finishComposing()
             hotstringBuffer = ""
             deactivateSuggestionBar()
+            // 키보드를 오가도 한/영, 12/기 키가 움직이지 않도록 아랫줄 폭을 모아키+에 맞춘다
+            val isMoakeyPlus = (keyboardViews[IMEMode.IME_KO] as? OpenMoaView)?.moeumKeyVisible == false
             keyboardViews[mode]?.let {
                 when (it) {
-                    is PunctuationView -> it.setPageOrNextPage(0)
+                    is PunctuationView -> {
+                        it.setPageOrNextPage(0)
+                        it.matchMoakeyPlusBottomRow(isMoakeyPlus)
+                    }
                     is PhoneView -> it.setPageOrNextPage(0)
                     is QuertyKoView -> Unit
-                    is QuertyView -> {
-                        val koView = keyboardViews[IMEMode.IME_KO] as? OpenMoaView
-                        it.matchMoakeyPlusBottomRow(koView?.moeumKeyVisible == false)
-                    }
+                    is QuertyView -> it.matchMoakeyPlusBottomRow(isMoakeyPlus)
                     is ArrowView -> {
                         it.setSelectingOrToggleSelecting(false)
                         it.refreshOneHandMode()

@@ -105,6 +105,8 @@ class PunctuationView : ConstraintLayout, KoinComponent {
         }
     }
 
+    fun matchMoakeyPlusBottomRow(match: Boolean) = binding.spaceKey.setBottomRowSpaceWeight(match)
+
     fun setPageOrNextPage(newPage: Int? = null, isInitialize: Boolean = false) {
         if (page == newPage && !isInitialize) {
             return

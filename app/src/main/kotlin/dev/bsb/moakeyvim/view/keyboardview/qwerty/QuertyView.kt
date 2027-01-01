@@ -15,6 +15,7 @@ import dev.bsb.moakeyvim.databinding.QuertyViewBinding
 import dev.bsb.moakeyvim.quickphrase.NumberLongKey
 import dev.bsb.moakeyvim.quickphrase.QwertyLongKey
 import dev.bsb.moakeyvim.quickphrase.QwertyLongKeyRepository
+import dev.bsb.moakeyvim.view.keyboardview.setBottomRowSpaceWeight
 import dev.bsb.moakeyvim.view.keytouchlistener.LongPressKeyTouchListener
 import dev.bsb.moakeyvim.view.keytouchlistener.CrossKeyTouchListener
 import dev.bsb.moakeyvim.view.keytouchlistener.EnterKeyTouchListener
@@ -103,23 +104,7 @@ open class QuertyView : ConstraintLayout, KoinComponent {
 
     protected open fun keyList(): List<List<String>> = DEFAULT_KEY_LIST
 
-    /**
-     * 한영 전환 때 한/영, 12/기 키가 움직이지 않도록 폭을 모아키+에 맞춘다.
-     * 아랫줄 전체 비율은 그대로 두고 늘어난 만큼 스페이스 바를 줄인다.
-     */
-    fun matchMoakeyPlusBottomRow(match: Boolean) {
-        val keyWeight = if (match) BOTTOM_ROW_WEIGHT / MOAKEY_PLUS_BOTTOM_ROW_WEIGHT else 1f
-        setHorizontalWeight(binding.languageKey, keyWeight)
-        setHorizontalWeight(binding.hanjaNumberPunctuationKey, keyWeight)
-        setHorizontalWeight(binding.spaceKey, SPACE_KEY_WEIGHT - 2 * (keyWeight - 1f))
-    }
-
-    private fun setHorizontalWeight(key: View, weight: Float) {
-        val params = key.layoutParams as? ConstraintLayout.LayoutParams ?: return
-        if (params.horizontalWeight == weight) return
-        params.horizontalWeight = weight
-        key.layoutParams = params
-    }
+    fun matchMoakeyPlusBottomRow(match: Boolean) = binding.spaceKey.setBottomRowSpaceWeight(match)
 
     private fun init() {
         inflate(context, R.layout.querty_view, this)
@@ -306,12 +291,6 @@ open class QuertyView : ConstraintLayout, KoinComponent {
     }
 
     companion object {
-        // querty_view.xml 아랫줄의 가로 비율 합과 스페이스 바 비율
-        private const val BOTTOM_ROW_WEIGHT = 6.5f
-        private const val SPACE_KEY_WEIGHT = 2.5f
-        // 모아키+ 아랫줄의 가로 비율 합. 한/영, 12/기 키는 각각 1
-        private const val MOAKEY_PLUS_BOTTOM_ROW_WEIGHT = 6f
-
         private val DEFAULT_KEY_LIST = listOf(
             listOf(
                 "q", "w", "e", "r", "t", "y", "u", "i", "o", "p",
