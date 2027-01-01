@@ -226,6 +226,7 @@ class SuggestionBarView @JvmOverloads constructor(
     ): TextView {
         return TextView(context).apply {
             text = word.trim()
+            isSingleLine = true
             textSize = TEXT_SIZE_SP
             setTextColor(if (isHotstring) accentColor else wordColor)
             if (isHotstring) tag = TAG_HOTSTRING_WORD

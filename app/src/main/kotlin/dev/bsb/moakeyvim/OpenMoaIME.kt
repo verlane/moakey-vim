@@ -58,6 +58,8 @@ import dev.bsb.moakeyvim.suggestion.UserWordStore
 import dev.bsb.moakeyvim.suggestion.WordTokenizer
 import dev.bsb.moakeyvim.suggestion.replaceWord
 import dev.bsb.moakeyvim.config.HangulInputMode
+import dev.bsb.moakeyvim.util.nextCharBoundary
+import dev.bsb.moakeyvim.util.previousCharBoundary
 import dev.bsb.moakeyvim.view.feedback.KeyFeedbackPlayer
 import dev.bsb.moakeyvim.config.KeyboardSkin
 import dev.bsb.moakeyvim.config.OneHandMode
@@ -1158,6 +1160,12 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
     @SuppressLint("InflateParams")
     override fun onCreateInputView(): View {
         super.onCreateInputView()
+        // 화면을 돌리면 onFinishInputView 없이 뷰가 새로 만들어지므로, 사라진 폼과 패널의 상태를 지운다
+        activeFormEditText = null
+        formUndoStack.clear()
+        formRedoStack.clear()
+        isClipboardPanelVisible = false
+        isPhrasePanelVisible = false
         lastAppliedSkin = SettingsPreferences.getKeyboardSkin(this)
         keyboardViews = buildKeyboardViews()
         val view = layoutInflater.inflate(R.layout.open_moa_ime, null)
@@ -1223,6 +1231,7 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
             showHotstringForm(rule, rule.expansion) { showPhrasePanel() }
         }
         binding.clipboardPanel.onPaste = { text ->
+            clearHotstringUndo()
             finishComposing()
             currentInputConnection?.commitText(text, 1)
             hideClipboardPanel()
@@ -1732,7 +1741,7 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
             val error = when {
                 newTrigger.isEmpty() -> R.string.settings_hotstring_trigger_empty
                 newExpansion.isEmpty() -> R.string.settings_hotstring_expansion_empty
-                rule != null && sameTrigger != null -> R.string.phrase_duplicate_trigger
+                sameTrigger != null -> R.string.phrase_duplicate_trigger
                 else -> null
             }
             if (error != null) {
@@ -1742,7 +1751,7 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
             HotstringRepository.upsert(
                 this,
                 rule?.copy(trigger = newTrigger, expansion = newExpansion)
-                    ?: HotstringRule(sameTrigger?.id ?: HotstringRepository.newId(), newTrigger, newExpansion),
+                    ?: HotstringRule(HotstringRepository.newId(), newTrigger, newExpansion),
             )
             hideEditForm()
             onDone()
@@ -1803,7 +1812,13 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
         fields.forEach { field ->
             field.setSelection(field.text.length)
             field.onFocusChangeListener = View.OnFocusChangeListener { view, hasFocus ->
-                if (hasFocus) activeFormEditText = view as EditText
+                if (hasFocus && activeFormEditText !== view) {
+                    // 이전 칸에서 조합 중이던 글자와 되돌리기 기록이 새 칸에 적용되지 않게 한다
+                    hangulAssembler.clear()
+                    formUndoStack.clear()
+                    formRedoStack.clear()
+                    activeFormEditText = view as EditText
+                }
             }
             attachFormUndoWatcher(field)
         }
@@ -1893,8 +1908,8 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
         val selEnd = editText.selectionEnd.coerceAtLeast(selStart)
         when {
             selStart != selEnd -> editText.setSelection(if (forward) selEnd else selStart)
-            forward && selEnd < editText.text.length -> editText.setSelection(selEnd + 1)
-            !forward && selStart > 0 -> editText.setSelection(selStart - 1)
+            forward && selEnd < editText.text.length -> editText.setSelection(nextCharBoundary(editText.text.toString(), selEnd))
+            !forward && selStart > 0 -> editText.setSelection(previousCharBoundary(editText.text.toString(), selStart))
         }
     }
 
@@ -1916,7 +1931,9 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
                         val start = (cursor - unresolved.length).coerceAtLeast(0)
                         editText.text.replace(start, cursor, newUnresolved ?: "")
                     } else {
-                        if (cursor > 0) editText.text.delete(cursor - 1, cursor)
+                        if (cursor > 0) {
+                            editText.text.delete(previousCharBoundary(editText.text.toString(), cursor), cursor)
+                        }
                     }
                 }
                 SpecialKey.DELETE -> {
@@ -1924,7 +1941,7 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
                     if (cursor < selEnd) {
                         editText.text.delete(cursor, selEnd)
                     } else if (cursor < editText.text.length) {
-                        editText.text.delete(cursor, cursor + 1)
+                        editText.text.delete(cursor, nextCharBoundary(editText.text.toString(), cursor))
                     }
                 }
                 SpecialKey.ENTER -> {
