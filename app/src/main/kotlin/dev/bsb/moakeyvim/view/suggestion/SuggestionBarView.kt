@@ -207,9 +207,8 @@ class SuggestionBarView @JvmOverloads constructor(
         for (i in 0 until container.childCount) {
             val child = container.getChildAt(i)
             when {
-                child is LinearLayout && child.tag == TAG_CLIPBOARD_CHIP -> {
-                    (child.getChildAt(0) as? ImageView)?.imageTintList = tintList
-                    (child.getChildAt(1) as? TextView)?.setTextColor(textColor)
+                child is TextView && child.tag == TAG_CLIPBOARD_CHIP -> {
+                    child.setTextColor(textColor)
                     child.background = buildChipBackground()
                 }
                 child is TextView && child.tag == TAG_HOTSTRING_WORD ->
@@ -243,54 +242,27 @@ class SuggestionBarView @JvmOverloads constructor(
         }
     }
 
-    // compound drawable 대신 ImageView + TextView 수평 레이아웃으로 정확한 수직 정렬 보장
     // 항상 최신 스킨 색상을 직접 읽어서 생성 타이밍과 무관하게 올바른 색상 적용
-    private fun buildClipboardChip(displayText: String, fullText: String, onPaste: (String) -> Unit): LinearLayout {
+    private fun buildClipboardChip(displayText: String, fullText: String, onPaste: (String) -> Unit): TextView {
         val skin = SettingsPreferences.getKeyboardSkin(context)
         val textColor = SkinApplier.fgColor(context, skin)
-        val chipBgColor = SkinApplier.keyBgColor(context, skin)
-        val iconSize = (16 * density).toInt()
-        val margin = (4 * density).toInt()
-        val chipH = (CHIP_PADDING_H_DP * density).toInt()
-        return LinearLayout(context).apply {
-            orientation = HORIZONTAL
-            gravity = Gravity.CENTER
-            val chipHeight = (CHIP_HEIGHT_DP * density).toInt()
-            setPadding(chipH, 0, chipH, 0)
-            layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, chipHeight)
-                .apply {
-                    setMargins(margin, 0, margin, 0)
-                    gravity = Gravity.CENTER_VERTICAL
-                }
-            tag = TAG_CLIPBOARD_CHIP
-            background = buildChipBackground(chipBgColor, textColor)
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { onPaste(fullText) }
-
-            addView(ImageView(context).apply {
-                setImageResource(R.drawable.ic_content_paste)
-                imageTintList = ColorStateList.valueOf(textColor)
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                layoutParams = LinearLayout.LayoutParams(iconSize, iconSize).apply {
-                    gravity = Gravity.CENTER_VERTICAL
-                    marginEnd = margin
-                }
-            })
-            addView(TextView(context).apply {
-                text = displayText
-                isSingleLine = true
-                textSize = TEXT_SIZE_SP * 0.8f
-                setTextColor(textColor)
-                includeFontPadding = false
+        val margin = (CHIP_MARGIN_DP * density).toInt()
+        val chipPadH = (CHIP_PADDING_H_DP * density).toInt()
+        return TextView(context).apply {
+            text = displayText
+            isSingleLine = true
+            textSize = TEXT_SIZE_SP * 0.8f
+            setTextColor(textColor)
+            includeFontPadding = false
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(chipPadH, 0, chipPadH, 0)
+            layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, (CHIP_HEIGHT_DP * density).toInt()).apply {
+                setMargins(margin, 0, margin, 0)
                 gravity = Gravity.CENTER_VERTICAL
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    gravity = Gravity.CENTER_VERTICAL
-                }
-            })
+            }
+            tag = TAG_CLIPBOARD_CHIP
+            background = buildChipBackground(SkinApplier.keyBgColor(context, skin), textColor)
+            setOnClickListener { onPaste(fullText) }
         }
     }
 
@@ -374,7 +346,8 @@ class SuggestionBarView @JvmOverloads constructor(
         private const val PADDING_H_DP = 5
         private const val PADDING_V_DP = 4
         private const val CHIP_HEIGHT_DP = 24
-        private const val CHIP_PADDING_H_DP = 6
+        private const val CHIP_PADDING_H_DP = 10
+        private const val CHIP_MARGIN_DP = 3
         private const val CHIP_CORNER_DP = 12f
         private const val ICON_SIZE_DP = 20
         private const val ICON_PADDING_H_DP = 8
