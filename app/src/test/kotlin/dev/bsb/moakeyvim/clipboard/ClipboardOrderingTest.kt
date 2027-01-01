@@ -111,4 +111,22 @@ class ClipboardOrderingTest {
         val result = togglePin(entries, "nonexistent", pinned = true)
         assertEquals(entries, result)
     }
+
+    // --- dropExpired ---
+
+    @Test
+    fun `dropExpired - 만료된 항목만 제거하고 pinned와 순서는 유지`() {
+        val entries = listOf(
+            entry("new", "new", createdAt = now),
+            entry("old", "old", createdAt = now - 60_000L),
+            entry("pin", "pin", pinned = true, createdAt = 0L),
+        )
+        assertEquals(listOf("new", "pin"), dropExpired(entries, now, expiryMinutes = 1).map { it.id })
+    }
+
+    @Test
+    fun `dropExpired - 무제한이면 모두 유지`() {
+        val entries = listOf(entry("old", "old", createdAt = 0L))
+        assertEquals(entries, dropExpired(entries, now, expiryMinutes = 0))
+    }
 }

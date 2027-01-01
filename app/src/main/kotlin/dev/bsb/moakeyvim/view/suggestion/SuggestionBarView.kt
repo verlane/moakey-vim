@@ -1,17 +1,13 @@
 package dev.bsb.moakeyvim.view.suggestion
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
-import android.os.Handler
-import android.os.Looper
 import android.util.AttributeSet
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
 import android.widget.HorizontalScrollView
 import android.widget.ImageButton
@@ -22,7 +18,8 @@ import dev.bsb.moakeyvim.R
 import dev.bsb.moakeyvim.config.KeyboardSkin
 import dev.bsb.moakeyvim.settings.SettingsPreferences
 import dev.bsb.moakeyvim.util.TextWidthClassifier
-import dev.bsb.moakeyvim.util.stripUrlPrefix
+import dev.bsb.moakeyvim.util.clipPreviewText
+import dev.bsb.moakeyvim.util.ellipsize
 import dev.bsb.moakeyvim.view.skin.SkinApplier
 
 class SuggestionBarView @JvmOverloads constructor(
@@ -30,10 +27,13 @@ class SuggestionBarView @JvmOverloads constructor(
     attrs: AttributeSet? = null,
 ) : LinearLayout(context, attrs) {
 
+    /** 추천 바에 표시할 복사 항목. [isSensitive]면 내용을 가린다. */
+    data class Clip(val text: String, val isSensitive: Boolean)
+
+    private data class ShownClips(val clips: List<Clip>, val labels: List<String>, val showClipboardIcon: Boolean)
+
     var onPick: ((String, Boolean) -> Unit)? = null
     var onWordLongClick: ((String) -> Unit)? = null
-    var onCursorLeft: (() -> Unit)? = null
-    var onCursorRight: (() -> Unit)? = null
     var onUndoRedo: ((isUndo: Boolean) -> Unit)? = null
     var onSettings: (() -> Unit)? = null
     var onOpenClipboardPanel: (() -> Unit)? = null
@@ -56,8 +56,7 @@ class SuggestionBarView @JvmOverloads constructor(
     }
     private var isUndoMode = true
 
-    private val repeatHandler = Handler(Looper.getMainLooper())
-    private var repeatRunnable: Runnable? = null
+    private var shownClips: ShownClips? = null
 
     // 반드시 init 블록보다 앞에 선언해야 buildIconButton 호출 시 올바른 값이 사용됨
     private val hPad = (PADDING_H_DP * density).toInt()
@@ -74,19 +73,16 @@ class SuggestionBarView @JvmOverloads constructor(
         isHorizontalScrollBarEnabled = false
         isFillViewport = true
     }
-    private val btnCursorLeft: ImageButton
-    private val btnCursorRight: ImageButton
+    private val btnClipboard: ImageButton
     private val btnUndoRedo: ImageButton
     private val btnSettings: ImageButton
-    private val leftActions: LinearLayout
     private val rightActions: LinearLayout
 
     init {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
 
-        btnCursorLeft = buildIconButton(R.drawable.ic_arrow_left, repeat = true) { onCursorLeft?.invoke() }
-        btnCursorRight = buildIconButton(R.drawable.ic_arrow_right, repeat = true) { onCursorRight?.invoke() }
+        btnClipboard = buildIconButton(R.drawable.ic_content_paste) { onOpenClipboardPanel?.invoke() }
         btnUndoRedo = buildIconButton(R.drawable.ic_undo) {
             onUndoRedo?.invoke(isUndoMode)
             isUndoMode = !isUndoMode
@@ -94,12 +90,6 @@ class SuggestionBarView @JvmOverloads constructor(
         }
         btnSettings = buildIconButton(R.drawable.ic_settings) { onSettings?.invoke() }
 
-        leftActions = LinearLayout(context).apply {
-            orientation = HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            addView(btnCursorLeft, LinearLayout.LayoutParams(iconBtnW, LinearLayout.LayoutParams.MATCH_PARENT))
-            addView(btnCursorRight, LinearLayout.LayoutParams(iconBtnW, LinearLayout.LayoutParams.MATCH_PARENT))
-        }
         rightActions = LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -108,7 +98,7 @@ class SuggestionBarView @JvmOverloads constructor(
         }
 
         scrollView.addView(container, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
-        addView(leftActions, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
+        addView(btnClipboard, LayoutParams(iconBtnW, LayoutParams.MATCH_PARENT))
         addView(scrollView, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
         addView(rightActions, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
     }
@@ -121,11 +111,9 @@ class SuggestionBarView @JvmOverloads constructor(
     }
 
     fun setSuggestions(words: List<String>, hotstringExpansions: Set<String> = emptySet()) {
-        container.removeAllViews()
-        container.gravity = Gravity.CENTER_VERTICAL or Gravity.START
-        scrollView.scrollTo(0, 0)
+        resetContent(Gravity.CENTER_VERTICAL or Gravity.START)
         val showFunctionKeys = words.isEmpty()
-        leftActions.visibility = if (showFunctionKeys) VISIBLE else GONE
+        btnClipboard.visibility = if (showFunctionKeys) VISIBLE else GONE
         rightActions.visibility = if (showFunctionKeys) VISIBLE else GONE
         if (words.isNotEmpty()) {
             val skin = SettingsPreferences.getKeyboardSkin(context)
@@ -139,14 +127,20 @@ class SuggestionBarView @JvmOverloads constructor(
         }
     }
 
-    fun showClipboard(text: String, isSensitive: Boolean, onPaste: (String) -> Unit) {
-        container.removeAllViews()
-        container.gravity = Gravity.CENTER
-        scrollView.scrollTo(0, 0)
-        leftActions.visibility = VISIBLE
-        rightActions.visibility = VISIBLE
+    /** 복사 항목을 가로로 스크롤되는 칩으로 표시한다. 같은 목록이면 스크롤 위치를 유지한다. */
+    fun showClips(clips: List<Clip>, showClipboardIcon: Boolean, onPaste: (String) -> Unit) {
         val isOneHand = SettingsPreferences.getOneHandMode(context).isReduced
-        val displayText = if (isSensitive) SENSITIVE_MASK else stripUrlPrefix(text)
+        val labels = clips.map { clipLabel(it, isOneHand) }
+        val content = ShownClips(clips, labels, showClipboardIcon)
+        if (content == shownClips) return
+        resetContent(Gravity.CENTER_VERTICAL or Gravity.START)
+        showActions(showClipboardIcon)
+        clips.forEachIndexed { i, clip -> container.addView(buildClipboardChip(labels[i], clip.text, onPaste)) }
+        shownClips = content
+    }
+
+    private fun clipLabel(clip: Clip, isOneHand: Boolean): String {
+        val displayText = if (clip.isSensitive) SENSITIVE_MASK else clipPreviewText(clip.text)
         // displayText 기준으로 판정 — 표시 길이는 URL 프리픽스 제거 후 텍스트 기준이어야 함
         val isWide = TextWidthClassifier.isWideGlyphText(displayText)
         val maxLen = when {
@@ -155,36 +149,29 @@ class SuggestionBarView @JvmOverloads constructor(
             isOneHand -> MAX_CLIPBOARD_LEN_NARROW_ONE_HAND
             else -> MAX_CLIPBOARD_LEN_NARROW
         }
-        val preview = if (displayText.length > maxLen) displayText.take(maxLen) + "…" else displayText
-        container.addView(buildClipboardChip(preview, text, onPaste))
-    }
-
-    fun showClipboardIconOnly() {
-        container.removeAllViews()
-        container.gravity = Gravity.CENTER
-        scrollView.scrollTo(0, 0)
-        leftActions.visibility = VISIBLE
-        rightActions.visibility = VISIBLE
-        container.addView(buildClipboardIconButton(), LinearLayout.LayoutParams(iconBtnW, LinearLayout.LayoutParams.MATCH_PARENT))
+        return ellipsize(displayText, maxLen)
     }
 
     fun showEmpty(showClipboardIcon: Boolean = true) {
-        container.removeAllViews()
-        container.gravity = Gravity.CENTER
-        scrollView.scrollTo(0, 0)
-        leftActions.visibility = VISIBLE
-        rightActions.visibility = VISIBLE
-        if (showClipboardIcon) {
-            container.addView(buildClipboardIconButton(), LinearLayout.LayoutParams(iconBtnW, LinearLayout.LayoutParams.MATCH_PARENT))
-        }
+        resetContent(Gravity.CENTER)
+        showActions(showClipboardIcon)
     }
 
-    fun showSelectionActions(onCut: () -> Unit, onCopy: () -> Unit) {
+    private fun resetContent(gravity: Int) {
+        shownClips = null
         container.removeAllViews()
-        container.gravity = Gravity.CENTER
+        container.gravity = gravity
         scrollView.scrollTo(0, 0)
-        leftActions.visibility = VISIBLE
+    }
+
+    private fun showActions(showClipboardIcon: Boolean) {
+        btnClipboard.visibility = if (showClipboardIcon) VISIBLE else GONE
         rightActions.visibility = VISIBLE
+    }
+
+    fun showSelectionActions(showClipboardIcon: Boolean, onCut: () -> Unit, onCopy: () -> Unit) {
+        resetContent(Gravity.CENTER)
+        showActions(showClipboardIcon)
         val skin = SettingsPreferences.getKeyboardSkin(context)
         val actionColor = dimTextColor(SkinApplier.fgColor(context, skin))
         container.addView(buildActionView(context.getString(R.string.key_cut), onCut, actionColor))
@@ -198,8 +185,7 @@ class SuggestionBarView @JvmOverloads constructor(
         resolveAccentColor(SettingsPreferences.getKeyboardSkin(context), bgColor)
         setBackgroundColor(bgColor)
         val tintList = ColorStateList.valueOf(textColor)
-        btnCursorLeft.imageTintList = tintList
-        btnCursorRight.imageTintList = tintList
+        btnClipboard.imageTintList = tintList
         btnUndoRedo.imageTintList = tintList
         btnSettings.imageTintList = tintList
         for (i in 0 until container.childCount) {
@@ -213,7 +199,6 @@ class SuggestionBarView @JvmOverloads constructor(
                 child is TextView && child.tag == TAG_HOTSTRING_WORD ->
                     child.setTextColor(currentAccentColor)
                 child is TextView -> child.setTextColor(currentTextColor)
-                child is ImageButton -> child.imageTintList = tintList
             }
         }
     }
@@ -278,6 +263,7 @@ class SuggestionBarView @JvmOverloads constructor(
             })
             addView(TextView(context).apply {
                 text = displayText
+                isSingleLine = true
                 textSize = TEXT_SIZE_SP * 0.8f
                 setTextColor(textColor)
                 includeFontPadding = false
@@ -290,10 +276,6 @@ class SuggestionBarView @JvmOverloads constructor(
                 }
             })
         }
-    }
-
-    private fun buildClipboardIconButton(): ImageButton {
-        return buildIconButton(R.drawable.ic_content_paste) { onOpenClipboardPanel?.invoke() }
     }
 
     private fun buildActionView(label: String, action: () -> Unit, actionColor: Int): TextView {
@@ -320,44 +302,14 @@ class SuggestionBarView @JvmOverloads constructor(
         )
     }
 
-    override fun onDetachedFromWindow() {
-        super.onDetachedFromWindow()
-        repeatRunnable?.let { repeatHandler.removeCallbacks(it) }
-        repeatRunnable = null
-    }
-
-    @SuppressLint("ClickableViewAccessibility")
-    private fun buildIconButton(iconRes: Int, repeat: Boolean = false, onClick: () -> Unit): ImageButton {
+    private fun buildIconButton(iconRes: Int, onClick: () -> Unit): ImageButton {
         return ImageButton(context).apply {
             setImageResource(iconRes)
             imageTintList = ColorStateList.valueOf(currentTextColor)
             setPadding(iconPadH, iconPadV, iconPadH, iconPadV)
             background = buildRipple()
             scaleType = ImageView.ScaleType.FIT_CENTER
-            if (repeat) {
-                setOnTouchListener { v, event ->
-                    when (event.action) {
-                        MotionEvent.ACTION_DOWN -> {
-                            v.isPressed = true
-                            onClick()
-                            repeatRunnable = object : Runnable {
-                                override fun run() {
-                                    onClick()
-                                    repeatHandler.postDelayed(this, REPEAT_INTERVAL_MS)
-                                }
-                            }.also { repeatHandler.postDelayed(it, REPEAT_DELAY_MS) }
-                        }
-                        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                            v.isPressed = false
-                            repeatRunnable?.let { repeatHandler.removeCallbacks(it) }
-                            repeatRunnable = null
-                        }
-                    }
-                    true
-                }
-            } else {
-                setOnClickListener { onClick() }
-            }
+            setOnClickListener { onClick() }
         }
     }
 
@@ -415,7 +367,5 @@ class SuggestionBarView @JvmOverloads constructor(
         private const val MAX_CLIPBOARD_LEN_NARROW = 12
         private const val MAX_CLIPBOARD_LEN_WIDE_ONE_HAND = 3
         private const val MAX_CLIPBOARD_LEN_NARROW_ONE_HAND = 6
-        private const val REPEAT_DELAY_MS = 500L
-        private const val REPEAT_INTERVAL_MS = 50L
     }
 }
