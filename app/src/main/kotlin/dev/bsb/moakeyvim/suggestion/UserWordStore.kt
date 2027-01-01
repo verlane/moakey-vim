@@ -18,6 +18,23 @@ interface UserWordStore {
     fun pruneOlderThan(days: Int): Int = 0
 }
 
+/**
+ * 학습 단어 [old]를 [new]로 바꾼다. 사용 횟수를 이어받되 바로 추천되도록 [minCount] 이상으로 맞추고,
+ * 추천 안 함으로 지정돼 있었다면 해제한다. 기본 사전에만 있는 [old]는 사전에 그대로 남는다.
+ */
+fun UserWordStore.replaceWord(old: String, new: String, minCount: Int) {
+    val oldWord = old.trim()
+    val newWord = new.trim()
+    if (newWord.isEmpty() || newWord == oldWord) return
+    // 영어 저장소는 소문자로 저장하므로 대소문자를 구분하지 않고 찾는다
+    val count = entries()
+        .filter { (word, _) -> word.equals(oldWord, ignoreCase = true) || word.equals(newWord, ignoreCase = true) }
+        .maxOfOrNull { it.second } ?: 0
+    remove(oldWord)
+    removeFromBlacklist(newWord)
+    importWords(mapOf(newWord to maxOf(count, minCount)))
+}
+
 class NoOpUserWordStore : UserWordStore {
     override suspend fun topN(prefix: String, limit: Int, minCount: Int): List<String> = emptyList()
     override fun increment(word: String) = Unit

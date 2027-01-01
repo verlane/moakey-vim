@@ -107,4 +107,30 @@ class UserWordStoreTest {
         store.increment("사랑")
         assertTrue(store.topN("사", 5, minCount = 2).contains("사랑"))
     }
+
+    @Test
+    fun `replaceWord - 사용 횟수를 이어받고 기존 단어는 제거`() {
+        val store = InMemoryUserWordStore()
+        repeat(5) { store.increment("안뇽") }
+        store.replaceWord("안뇽", " 안녕 ", minCount = 3)
+        assertFalse(store.contains("안뇽"))
+        assertEquals(5, store.countOf("안녕"))
+    }
+
+    @Test
+    fun `replaceWord - 학습되지 않은 단어도 바로 추천되고 추천 안 함은 해제`() = runTest {
+        val store = InMemoryUserWordStore()
+        store.addToBlacklist("안녕")
+        store.replaceWord("안뇽", "안녕", minCount = 3)
+        assertEquals(listOf("안녕"), store.topN("안", 5, minCount = 3))
+    }
+
+    @Test
+    fun `replaceWord - 빈 단어나 같은 단어면 그대로`() {
+        val store = InMemoryUserWordStore()
+        store.increment("안녕")
+        store.replaceWord("안녕", "  ", minCount = 3)
+        store.replaceWord("안녕", "안녕", minCount = 3)
+        assertEquals(1, store.countOf("안녕"))
+    }
 }

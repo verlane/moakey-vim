@@ -287,9 +287,13 @@ class OpenMoaView : ConstraintLayout, KoinComponent {
         cs.setHorizontalWeight(R.id.moeumKey, 0f)
         cs.connect(R.id.spaceKey, ConstraintSet.RIGHT, R.id.enterKey, ConstraintSet.LEFT)
         cs.connect(R.id.enterKey, ConstraintSet.LEFT, R.id.spaceKey, ConstraintSet.RIGHT)
-        cs.setHorizontalWeight(R.id.emojiKey, 0.5f)
         cs.setHorizontalWeight(R.id.spaceKey, 2f)
-        cs.setHorizontalWeight(R.id.enterKey, 1.5f)
+        // 이모지 키를 빼고 한영 키부터 왼쪽으로 당긴 뒤, 남은 폭(0.5)은 엔터 키에 더한다.
+        // 이모지 키는 아랫줄 세로 위치의 기준이라 가로 배치에서만 빼고 보이지 않게 둔다
+        cs.connect(R.id.emojiKey, ConstraintSet.RIGHT, ConstraintSet.PARENT_ID, ConstraintSet.RIGHT)
+        cs.connect(R.id.languageKey, ConstraintSet.LEFT, ConstraintSet.PARENT_ID, ConstraintSet.LEFT)
+        cs.setVisibility(R.id.emojiKey, View.INVISIBLE)
+        cs.setHorizontalWeight(R.id.enterKey, 2f)
         cs.applyTo(parent)
     }
 

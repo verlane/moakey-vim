@@ -15,6 +15,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import dev.bsb.moakeyvim.R
+import dev.bsb.moakeyvim.config.HangulInputMode
 import dev.bsb.moakeyvim.config.KeyboardSkin
 import dev.bsb.moakeyvim.settings.SettingsPreferences
 import dev.bsb.moakeyvim.util.TextWidthClassifier
@@ -37,6 +38,8 @@ class SuggestionBarView @JvmOverloads constructor(
     var onUndoRedo: ((isUndo: Boolean) -> Unit)? = null
     var onSettings: (() -> Unit)? = null
     var onOpenClipboardPanel: (() -> Unit)? = null
+    var onEmoji: (() -> Unit)? = null
+    var onOpenPhrasePanel: (() -> Unit)? = null
 
     private val density = context.resources.displayMetrics.density
     private var currentTextColor: Int
@@ -73,7 +76,9 @@ class SuggestionBarView @JvmOverloads constructor(
         isHorizontalScrollBarEnabled = false
         isFillViewport = true
     }
+    private val btnEmoji: ImageButton
     private val btnClipboard: ImageButton
+    private val btnPhrases: ImageButton
     private val btnUndoRedo: ImageButton
     private val btnSettings: ImageButton
     private val rightActions: LinearLayout
@@ -82,6 +87,8 @@ class SuggestionBarView @JvmOverloads constructor(
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
 
+        btnEmoji = buildIconButton(R.drawable.ic_emoji) { onEmoji?.invoke() }
+        btnPhrases = buildIconButton(R.drawable.ic_phrase) { onOpenPhrasePanel?.invoke() }
         btnClipboard = buildIconButton(R.drawable.ic_content_paste) { onOpenClipboardPanel?.invoke() }
         btnUndoRedo = buildIconButton(R.drawable.ic_undo) {
             onUndoRedo?.invoke(isUndoMode)
@@ -98,7 +105,9 @@ class SuggestionBarView @JvmOverloads constructor(
         }
 
         scrollView.addView(container, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
-        addView(btnClipboard, LayoutParams(iconBtnW, LayoutParams.MATCH_PARENT))
+        listOf(btnEmoji, btnPhrases, btnClipboard).forEach {
+            addView(it, LayoutParams(iconBtnW, LayoutParams.MATCH_PARENT))
+        }
         addView(scrollView, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
         addView(rightActions, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
     }
@@ -113,6 +122,11 @@ class SuggestionBarView @JvmOverloads constructor(
     fun setSuggestions(words: List<String>, hotstringExpansions: Set<String> = emptySet()) {
         resetContent(Gravity.CENTER_VERTICAL or Gravity.START)
         val showFunctionKeys = words.isEmpty()
+        // 이모지 키가 없는 모아키+에서는 단어 추천 중에도 이모지를 열 수 있어야 한다
+        val keepEmoji = showFunctionKeys ||
+            SettingsPreferences.getHangulInputMode(context) == HangulInputMode.MOAKEY_PLUS
+        btnEmoji.visibility = if (keepEmoji) VISIBLE else GONE
+        btnPhrases.visibility = if (showFunctionKeys) VISIBLE else GONE
         btnClipboard.visibility = if (showFunctionKeys) VISIBLE else GONE
         rightActions.visibility = if (showFunctionKeys) VISIBLE else GONE
         if (words.isNotEmpty()) {
@@ -165,6 +179,8 @@ class SuggestionBarView @JvmOverloads constructor(
     }
 
     private fun showActions(showClipboardIcon: Boolean) {
+        btnEmoji.visibility = VISIBLE
+        btnPhrases.visibility = VISIBLE
         btnClipboard.visibility = if (showClipboardIcon) VISIBLE else GONE
         rightActions.visibility = VISIBLE
     }
@@ -185,7 +201,7 @@ class SuggestionBarView @JvmOverloads constructor(
         resolveAccentColor(SettingsPreferences.getKeyboardSkin(context), bgColor)
         setBackgroundColor(bgColor)
         val tintList = ColorStateList.valueOf(textColor)
-        btnClipboard.imageTintList = tintList
+        listOf(btnEmoji, btnPhrases, btnClipboard).forEach { it.imageTintList = tintList }
         btnUndoRedo.imageTintList = tintList
         btnSettings.imageTintList = tintList
         for (i in 0 until container.childCount) {
@@ -361,7 +377,7 @@ class SuggestionBarView @JvmOverloads constructor(
         private const val CHIP_PADDING_H_DP = 6
         private const val CHIP_CORNER_DP = 12f
         private const val ICON_SIZE_DP = 20
-        private const val ICON_PADDING_H_DP = 14
+        private const val ICON_PADDING_H_DP = 8
         private const val ICON_PADDING_V_DP = 4
         private const val MAX_CLIPBOARD_LEN_WIDE = 7
         private const val MAX_CLIPBOARD_LEN_NARROW = 12

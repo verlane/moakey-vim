@@ -56,6 +56,7 @@ import dev.bsb.moakeyvim.suggestion.KoreanSuggestionEngine
 import dev.bsb.moakeyvim.suggestion.SuggestionEngine
 import dev.bsb.moakeyvim.suggestion.UserWordStore
 import dev.bsb.moakeyvim.suggestion.WordTokenizer
+import dev.bsb.moakeyvim.suggestion.replaceWord
 import dev.bsb.moakeyvim.config.HangulInputMode
 import dev.bsb.moakeyvim.view.feedback.KeyFeedbackPlayer
 import dev.bsb.moakeyvim.config.KeyboardSkin
@@ -168,6 +169,8 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
     private var isSuggestionBarActive = false
     private var isTextSelected = false
     private var isClipboardPanelVisible = false
+    private var isPhrasePanelVisible = false
+    private var phoneSuggestionKey: NumberLongKey? = null
     private var suggestionLongPressPopup: android.widget.PopupWindow? = null
     private var activeFormEditText: EditText? = null
     private data class TextState(val text: String, val cursor: Int)
@@ -227,6 +230,7 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
         if (!this::binding.isInitialized) return
         if (!config.clipboardEnabled) return
         hideEditForm()
+        hidePhrasePanel()
         isClipboardPanelVisible = true
         finishComposing()
         deactivateSuggestionBar()
@@ -244,6 +248,26 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
         binding.keyboardFrameLayout.visibility = View.VISIBLE
         // 패널에서 지우거나 수정한 내용을 추천 바에 반영
         showIdleSuggestionBar(isTextSelected)
+    }
+
+    private fun showPhrasePanel() {
+        if (!this::binding.isInitialized) return
+        hideEditForm()
+        hideClipboardPanel()
+        isPhrasePanelVisible = true
+        finishComposing()
+        hotstringBuffer = ""
+        deactivateSuggestionBar()
+        binding.phrasePanel.refresh()
+        binding.phrasePanel.visibility = View.VISIBLE
+        binding.keyboardFrameLayout.visibility = View.INVISIBLE
+    }
+
+    private fun hidePhrasePanel() {
+        if (!this::binding.isInitialized) return
+        isPhrasePanelVisible = false
+        binding.phrasePanel.visibility = View.GONE
+        binding.keyboardFrameLayout.visibility = View.VISIBLE
     }
 
     private fun refreshSuggestions(prefix: String) {
@@ -346,6 +370,7 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
         if (phrase.isNotEmpty()) {
             isSuggestionBarActive = true
             currentSuggestions = listOf(phrase)
+            phoneSuggestionKey = key
             currentHotstringExpansions = emptySet()
             binding.wordSuggestionBar.setSuggestions(listOf(phrase))
             binding.wordSuggestionBar.visibility = View.VISIBLE
@@ -397,9 +422,16 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
             formEditText.setSelection(cursor + text.length)
             refreshFormSuggestions(formEditText)
         } else {
+            clearHotstringUndo()
             finishComposing()
             currentInputConnection?.commitText(text, 1)
         }
+    }
+
+    /** 다른 글이 입력된 뒤의 백스페이스가 그 글을 치환 결과로 알고 지우지 않게 한다. */
+    private fun clearHotstringUndo() {
+        lastHotstringTrigger = null
+        lastHotstringExpansion = null
     }
 
     private data class ClipboardContent(val text: String, val isSensitive: Boolean, val timestamp: Long)
@@ -578,6 +610,10 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
             menuView.addView(tv)
         }
 
+        // 다른 폼을 입력하는 중에는 수정 폼을 열면 입력하던 내용이 사라지므로 항목을 숨긴다
+        if (activeFormEditText == null) {
+            addItem(getString(R.string.suggestion_long_click_edit)) { editSuggestion(word, isKo) }
+        }
         addItem(getString(R.string.suggestion_long_click_remove)) {
             store.remove(word)
             refreshAfterSuggestionEdit(word)
@@ -591,6 +627,24 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
         val xoff = anchorView.width / 2 - menuView.measuredWidth / 2
         val yoff = -(menuView.measuredHeight + anchorView.height)
         popup.showAsDropDown(anchorView, xoff, yoff)
+    }
+
+    private fun editSuggestion(word: String, isKo: Boolean) {
+        val phoneKey = phoneSuggestionKey
+        if ((imeMode == IMEMode.IME_KO_PHONE || imeMode == IMEMode.IME_EN_PHONE) && phoneKey != null) {
+            showPhraseEditForm(phoneKey)
+            return
+        }
+        if (word in currentHotstringExpansions) {
+            val currentTrigger = if (isKo) composingText else hotstringBuffer
+            val rules = HotstringRepository.getCached(this).filter { it.enabled && it.expansion == word }
+            val rule = rules.firstOrNull { it.trigger == currentTrigger } ?: rules.firstOrNull()
+            if (rule != null) {
+                showHotstringForm(rule, rule.expansion) { showIdleSuggestionBar(isTextSelected) }
+                return
+            }
+        }
+        showWordEditForm(word, isKo)
     }
 
     private fun refreshAfterSuggestionEdit(removedWord: String) {
@@ -688,7 +742,7 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
                     ?: getKeyFromIntent<SpecialKey>(intent)
                     ?: return
                 val formEditText = activeFormEditText
-                if (formEditText != null && key != SpecialKey.LANGUAGE && key != SpecialKey.HANJA_NUMBER_PUNCTUATION && key != SpecialKey.OPEN_SETTINGS) {
+                if (formEditText != null && key != SpecialKey.LANGUAGE && key != SpecialKey.HANJA_NUMBER_PUNCTUATION && key != SpecialKey.OPEN_SETTINGS && key != SpecialKey.EMOJI) {
                     handleFormKey(key, formEditText)
                     return@onReceive
                 }
@@ -911,12 +965,7 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
                                 )
                             }
                             SpecialKey.EMOJI -> {
-                                if (imeMode == IMEMode.IME_EMOJI) {
-                                    setKeyboard(previousImeMode)
-                                } else {
-                                    previousImeMode = imeMode
-                                    setKeyboard(IMEMode.IME_EMOJI)
-                                }
+                                toggleEmojiKeyboard()
                             }
                             SpecialKey.OPEN_SETTINGS -> {
                                 hideEditForm()
@@ -1056,6 +1105,15 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
         hardwareKeyboardController.onLanguageChanged()
     }
 
+    private fun toggleEmojiKeyboard() {
+        if (imeMode == IMEMode.IME_EMOJI) {
+            setKeyboard(previousImeMode)
+        } else {
+            previousImeMode = imeMode
+            setKeyboard(IMEMode.IME_EMOJI)
+        }
+    }
+
     private fun toggleLanguage() {
         setKeyboard(imeMode.resolveLanguageSwitchTarget())
     }
@@ -1122,7 +1180,41 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
         binding.wordSuggestionBar.onSettings = {
             startActivity(Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
-        binding.wordSuggestionBar.onOpenClipboardPanel = { showClipboardPanel() }
+        binding.wordSuggestionBar.onOpenClipboardPanel = {
+            if (isClipboardPanelVisible) hideClipboardPanel() else showClipboardPanel()
+        }
+        binding.wordSuggestionBar.onOpenPhrasePanel = {
+            if (isPhrasePanelVisible) hidePhrasePanel() else showPhrasePanel()
+        }
+        binding.wordSuggestionBar.onEmoji = {
+            if (isClipboardPanelVisible || isPhrasePanelVisible) {
+                // 패널에 가려져 있던 이모지 키보드를 다시 닫지 않고 그대로 보여준다
+                hideClipboardPanel()
+                hidePhrasePanel()
+                if (imeMode != IMEMode.IME_EMOJI) toggleEmojiKeyboard()
+            } else {
+                toggleEmojiKeyboard()
+            }
+        }
+        binding.phrasePanel.onPick = { rule ->
+            val text = expandHotstringTokens(rule.expansion)
+            if (text == null) {
+                Toast.makeText(this, getString(R.string.hotstring_clipboard_empty), Toast.LENGTH_SHORT).show()
+            } else {
+                clearHotstringUndo()
+                currentInputConnection?.commitText(text, 1)
+                hidePhrasePanel()
+            }
+        }
+        binding.phrasePanel.onClose = { hidePhrasePanel() }
+        binding.phrasePanel.onAdd = {
+            hidePhrasePanel()
+            showHotstringForm(rule = null, expansion = "") { showPhrasePanel() }
+        }
+        binding.phrasePanel.onEdit = { rule ->
+            hidePhrasePanel()
+            showHotstringForm(rule, rule.expansion) { showPhrasePanel() }
+        }
         binding.clipboardPanel.onPaste = { text ->
             finishComposing()
             currentInputConnection?.commitText(text, 1)
@@ -1135,7 +1227,7 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
         }
         binding.clipboardPanel.onAddHotstring = { entry ->
             hideClipboardPanel()
-            showHotstringAddForm(entry)
+            showHotstringForm(rule = null, expansion = entry.text) { showClipboardPanel() }
         }
         binding.clipboardPanel.onOpenUrl = { url ->
             runCatching {
@@ -1450,6 +1542,8 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
         lastLearnedWord = null
         lastLearnedIsKo = false
         isHotstringEnabled = SettingsPreferences.getHotstringEnabled(this)
+        // 이모지 키보드는 영어 키보드에서도 열 수 있으므로 열기 전 언어를 기준으로 키보드를 고른다
+        if (imeMode == IMEMode.IME_EMOJI) imeMode = previousImeMode
         isPasswordField = isPasswordEditor(info)
         isTextSelected = lastSelStart != lastSelEnd
         // 서비스가 꺼져 있던 동안의 복사를 놓치지 않도록 현재 클립보드를 확인
@@ -1542,6 +1636,7 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
         deactivateSuggestionBar()
         hideEditForm()
         if (isClipboardPanelVisible) hideClipboardPanel()
+        if (isPhrasePanelVisible) hidePhrasePanel()
         userWordStore.flush()
         koreanUserWordStore.flush()
         if (finishingInput) hardwareKeyboardController.onInputFinished()
@@ -1599,68 +1694,115 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
         refreshFormSuggestions(editText)
     }
 
-    private fun showHotstringAddForm(entry: ClipboardEntry) {
+    /**
+     * 자동 치환 추가·수정 폼. [rule]이 있으면 그 항목을 고치고, 없으면 [expansion]을 채워 새로 추가한다.
+     * 저장하거나 취소하면 [onDone]을 부른다.
+     */
+    private fun showHotstringForm(rule: HotstringRule?, expansion: String, onDone: () -> Unit) {
         if (!this::binding.isInitialized) return
+        val triggerEditText = EditText(this).apply {
+            setSingleLine()
+            setText(rule?.trigger.orEmpty())
+            hint = getString(R.string.settings_hotstring_trigger_hint)
+        }
+        val expansionEditText = EditText(this).apply {
+            isSingleLine = false
+            minLines = 1
+            maxLines = 4
+            setText(expansion)
+            hint = getString(R.string.settings_hotstring_expansion_hint)
+        }
+        val fields = if (rule == null) {
+            listOf(triggerEditText, expansionEditText)
+        } else {
+            listOf(expansionEditText, triggerEditText)
+        }
+        openEditForm(fields, onCancel = onDone) {
+            val newTrigger = triggerEditText.text.toString().trim()
+            val newExpansion = expansionEditText.text.toString()
+            val sameTrigger = HotstringRepository.getAll(this)
+                .firstOrNull { it.trigger == newTrigger && it.id != rule?.id }
+            val error = when {
+                newTrigger.isEmpty() -> R.string.settings_hotstring_trigger_empty
+                newExpansion.isEmpty() -> R.string.settings_hotstring_expansion_empty
+                rule != null && sameTrigger != null -> R.string.phrase_duplicate_trigger
+                else -> null
+            }
+            if (error != null) {
+                Toast.makeText(this, getString(error), Toast.LENGTH_SHORT).show()
+                return@openEditForm
+            }
+            HotstringRepository.upsert(
+                this,
+                rule?.copy(trigger = newTrigger, expansion = newExpansion)
+                    ?: HotstringRule(sameTrigger?.id ?: HotstringRepository.newId(), newTrigger, newExpansion),
+            )
+            hideEditForm()
+            onDone()
+        }
+    }
+
+    private fun showWordEditForm(word: String, isKo: Boolean) {
+        if (!this::binding.isInitialized) return
+        val editText = EditText(this).apply {
+            setSingleLine()
+            setText(word.trim())
+            hint = getString(R.string.suggestion_edit_word_hint)
+        }
+        val onDone = { showIdleSuggestionBar(isTextSelected) }
+        openEditForm(listOf(editText), onCancel = onDone) {
+            val newWord = editText.text.toString().trim()
+            if (newWord.isEmpty()) {
+                Toast.makeText(this, getString(R.string.clipboard_edit_empty_error), Toast.LENGTH_SHORT).show()
+                return@openEditForm
+            }
+            val store = if (isKo) koreanUserWordStore else userWordStore
+            store.replaceWord(word, newWord, config.minLearnCount)
+            hideEditForm()
+            onDone()
+        }
+    }
+
+    /** 키보드 위에 입력 폼을 열고 첫 번째 칸에 커서를 둔다. 저장 뒤 폼을 닫는 일은 [onSave]가 한다. */
+    private fun openEditForm(fields: List<EditText>, onCancel: () -> Unit, onSave: () -> Unit) {
         finishComposing()
         val container = binding.imeEditFormContainer
         container.removeAllViews()
-        val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-        val triggerEditText = EditText(this).apply {
-            hint = getString(R.string.settings_hotstring_trigger_hint)
-            setSingleLine()
-        }
-        val expansionEditText = EditText(this).apply {
-            setText(entry.text)
-            setSelection(entry.text.length)
-            hint = getString(R.string.settings_hotstring_expansion_hint)
-            setSingleLine()
-        }
-        val saveBtn = Button(this).apply {
-            text = getString(R.string.clipboard_edit_save)
-            setOnClickListener {
-                val trigger = triggerEditText.text.toString().trim()
-                val expansion = expansionEditText.text.toString()
-                when {
-                    trigger.isEmpty() -> Toast.makeText(this@OpenMoaIME, getString(R.string.settings_hotstring_trigger_empty), Toast.LENGTH_SHORT).show()
-                    expansion.isEmpty() -> Toast.makeText(this@OpenMoaIME, getString(R.string.settings_hotstring_expansion_empty), Toast.LENGTH_SHORT).show()
-                    else -> {
-                        val existing = HotstringRepository.getAll(this@OpenMoaIME).firstOrNull { it.trigger == trigger }
-                        HotstringRepository.upsert(this@OpenMoaIME, HotstringRule(existing?.id ?: HotstringRepository.newId(), trigger, expansion))
-                        hideEditForm()
-                        showClipboardPanel()
-                    }
-                }
-            }
-        }
         val cancelBtn = Button(this).apply {
             text = getString(R.string.clipboard_edit_cancel)
             setOnClickListener {
                 hideEditForm()
-                showClipboardPanel()
+                onCancel()
             }
         }
-        val btnRow = LinearLayout(this).apply {
+        val saveBtn = Button(this).apply {
+            text = getString(R.string.clipboard_edit_save)
+            setOnClickListener { onSave() }
+        }
+        fun rowParams() = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        fields.forEach { container.addView(it, rowParams()) }
+        container.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            addView(cancelBtn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            addView(saveBtn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        }
-        container.addView(triggerEditText, lp)
-        container.addView(expansionEditText, lp)
-        container.addView(btnRow, lp)
+            listOf(cancelBtn, saveBtn).forEach {
+                addView(it, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            }
+        }, rowParams())
         container.visibility = View.VISIBLE
-        applyFormSkin(container, listOf(triggerEditText, expansionEditText), listOf(cancelBtn, saveBtn))
-        val focusListener = android.view.View.OnFocusChangeListener { view, hasFocus ->
-            if (hasFocus) activeFormEditText = view as EditText
-        }
-        triggerEditText.onFocusChangeListener = focusListener
-        expansionEditText.onFocusChangeListener = focusListener
+        applyFormSkin(container, fields, listOf(cancelBtn, saveBtn))
         formUndoStack.clear()
         formRedoStack.clear()
-        attachFormUndoWatcher(triggerEditText)
-        attachFormUndoWatcher(expansionEditText)
-        triggerEditText.requestFocus()
-        activeFormEditText = triggerEditText
-        refreshFormSuggestions(triggerEditText)
+        fields.forEach { field ->
+            field.setSelection(field.text.length)
+            field.onFocusChangeListener = View.OnFocusChangeListener { view, hasFocus ->
+                if (hasFocus) activeFormEditText = view as EditText
+            }
+            attachFormUndoWatcher(field)
+        }
+        fields.first().requestFocus()
+        activeFormEditText = fields.first()
+        refreshFormSuggestions(fields.first())
     }
 
     private fun showPhraseEditForm(key: PhraseKey) {
@@ -1696,11 +1838,15 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
                     else -> Unit
                 }
                 hideEditForm()
+                showIdleSuggestionBar(isTextSelected)
             }
         }
         val cancelBtn = Button(this).apply {
             text = getString(R.string.clipboard_edit_cancel)
-            setOnClickListener { hideEditForm() }
+            setOnClickListener {
+                hideEditForm()
+                showIdleSuggestionBar(isTextSelected)
+            }
         }
         val resetBtn = Button(this).apply {
             text = getString(R.string.settings_quick_phrase_reset)
@@ -2070,6 +2216,9 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
         binding.clipboardPanel.layoutParams = android.widget.FrameLayout.LayoutParams(keyboardWidth, keyboardHeight).apply {
             gravity = keyboardGravity
         }
+        binding.phrasePanel.layoutParams = android.widget.FrameLayout.LayoutParams(keyboardWidth, keyboardHeight).apply {
+            gravity = keyboardGravity
+        }
         val dp4 = (4 * resources.displayMetrics.density).toInt()
         binding.imeEditFormContainer.layoutParams = LinearLayout.LayoutParams(
             keyboardWidth, LinearLayout.LayoutParams.WRAP_CONTENT
@@ -2088,6 +2237,7 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
             val keyBg = SkinApplier.keyBgColor(this, skin)
             binding.wordSuggestionBar.applyColors(fg, bg, keyBg)
             binding.clipboardPanel.applyColors(fg, bg)
+            binding.phrasePanel.applyColors(fg, bg)
             binding.wordSuggestionBar.visibility = View.VISIBLE
         }
     }
