@@ -76,6 +76,12 @@
             android:layout_height="match_parent"
             android:visibility="gone" />
 
+        <dev.bsb.moakeyvim.hotstring.PhrasePanelView
+            android:id="@+id/phrasePanel"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
     </FrameLayout>
 
 </LinearLayout>

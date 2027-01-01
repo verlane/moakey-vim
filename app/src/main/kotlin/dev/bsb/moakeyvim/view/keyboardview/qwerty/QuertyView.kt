@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.AttributeSet
+import android.view.View
 import androidx.constraintlayout.widget.ConstraintLayout
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -14,6 +15,7 @@ import dev.bsb.moakeyvim.databinding.QuertyViewBinding
 import dev.bsb.moakeyvim.quickphrase.NumberLongKey
 import dev.bsb.moakeyvim.quickphrase.QwertyLongKey
 import dev.bsb.moakeyvim.quickphrase.QwertyLongKeyRepository
+import dev.bsb.moakeyvim.view.keyboardview.setBottomRowSpaceWeight
 import dev.bsb.moakeyvim.view.keytouchlistener.LongPressKeyTouchListener
 import dev.bsb.moakeyvim.view.keytouchlistener.CrossKeyTouchListener
 import dev.bsb.moakeyvim.view.keytouchlistener.EnterKeyTouchListener
@@ -101,6 +103,8 @@ open class QuertyView : ConstraintLayout, KoinComponent {
     }
 
     protected open fun keyList(): List<List<String>> = DEFAULT_KEY_LIST
+
+    fun matchMoakeyPlusBottomRow(match: Boolean) = binding.spaceKey.setBottomRowSpaceWeight(match)
 
     private fun init() {
         inflate(context, R.layout.querty_view, this)

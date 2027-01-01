@@ -38,6 +38,17 @@ internal fun togglePin(
     pinned: Boolean,
 ): List<ClipboardEntry> = entries.map { if (it.id == id) it.copy(pinned = pinned) else it }
 
+/** [expiryMinutes]가 0 이하면 만료되지 않는다. 고정 항목은 항상 보존. */
+internal fun dropExpired(
+    entries: List<ClipboardEntry>,
+    now: Long,
+    expiryMinutes: Int,
+): List<ClipboardEntry> {
+    if (expiryMinutes <= 0) return entries
+    val cutoff = now - expiryMinutes * 60_000L
+    return entries.filter { it.pinned || it.createdAt > cutoff }
+}
+
 // 순서를 유지하면서 unpinned 항목이 maxItems를 초과하면 꼬리부터 제거. pinned는 항상 보존.
 private fun trimUnpinned(entries: List<ClipboardEntry>, maxItems: Int): List<ClipboardEntry> {
     var unpinnedCount = 0

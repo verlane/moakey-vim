@@ -341,6 +341,11 @@
     <string name="settings_learned_words_sort_word_desc">가나다 역순</string>
     <string name="settings_lang_label_ko">한</string>
     <string name="settings_lang_label_en">영</string>
+    <string name="suggestion_long_click_edit">수정하기</string>
+    <string name="suggestion_edit_word_hint">바꿀 단어</string>
+    <string name="phrase_panel_title">자주 쓰는 문구</string>
+    <string name="phrase_panel_empty">등록된 문구가 없어요. \'+ 추가\'를 눌러 등록해 주세요</string>
+    <string name="phrase_duplicate_trigger">같은 트리거가 이미 있어요</string>
     <string name="suggestion_long_click_remove">이 단어 삭제</string>
     <string name="suggestion_long_click_blacklist">다시 추천 안 함</string>
 
