@@ -1093,6 +1093,11 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
                 when (it) {
                     is PunctuationView -> it.setPageOrNextPage(0)
                     is PhoneView -> it.setPageOrNextPage(0)
+                    is QuertyKoView -> Unit
+                    is QuertyView -> {
+                        val koView = keyboardViews[IMEMode.IME_KO] as? OpenMoaView
+                        it.matchMoakeyPlusBottomRow(koView?.moeumKeyVisible == false)
+                    }
                     is ArrowView -> {
                         it.setSelectingOrToggleSelecting(false)
                         it.refreshOneHandMode()
