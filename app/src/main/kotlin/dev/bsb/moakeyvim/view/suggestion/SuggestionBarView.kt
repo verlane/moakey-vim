@@ -350,7 +350,7 @@ class SuggestionBarView @JvmOverloads constructor(
         private const val CHIP_MARGIN_DP = 3
         private const val CHIP_CORNER_DP = 12f
         private const val ICON_SIZE_DP = 20
-        private const val ICON_PADDING_H_DP = 8
+        private const val ICON_PADDING_H_DP = 4
         private const val ICON_PADDING_V_DP = 4
         private const val MAX_CLIPBOARD_LEN_WIDE = 7
         private const val MAX_CLIPBOARD_LEN_NARROW = 12
