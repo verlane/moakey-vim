@@ -1,0 +1,24 @@
+default_platform(:android)
+
+# GitHub Actions(play-internal.yml)에서 실행한다. 서비스 계정 키는 SUPPLY_JSON_KEY_DATA로 받는다.
+opt_out_usage
+skip_docs
+
+platform :android do
+  desc "서명한 AAB를 내부 테스트 트랙에 올린다"
+  lane :internal do |options|
+    # 상대 경로는 fastlane 폴더가 아니라 저장소 최상위 기준이 되게 한다
+    root = File.expand_path("..", __dir__)
+    upload_to_play_store(
+      package_name: "dev.bsb.moakeyvim",
+      track: "internal",
+      aab: File.expand_path(options.fetch(:aab), root),
+      release_status: options[:status] || "draft",
+      # 출시 노트만 올리고 스토어 설명과 이미지는 콘솔에서 관리한다
+      metadata_path: File.join(root, "fastlane/metadata/android"),
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+end

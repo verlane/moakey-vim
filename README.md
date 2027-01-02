@@ -80,7 +80,11 @@ cd moakey-vim
 
 ### Google Play에 새 버전 올리기 (배포자)
 
-Windows에서는 Git Bash에서 실행합니다. JDK 21과 Android SDK가 필요합니다.
+올리는 방법은 두 가지입니다. 어느 쪽이든 업로드 키는 먼저 만들어야 합니다.
+
+- **GitHub Actions (권장)**: 처음에 한 번 설정하면 버튼으로 빌드, 서명, 업로드까지 합니다.
+- **직접 올리기**: PC에서 빌드하고 서명한 파일을 Play Console에 올립니다.
+  JDK 21과 Android SDK가 필요하고, Windows에서는 Git Bash에서 실행합니다.
 
 #### 처음 한 번: 업로드 키 만들기
 
@@ -93,7 +97,7 @@ keytool -genkeypair -v -keystore moakey-upload.jks -alias upload -keyalg RSA -ke
 - 이미 만든 키가 있으면 새로 만들지 않습니다. 다른 키로 서명하면 Play에서 거부합니다.
 - 키를 잃어버렸다면 Play Console의 앱 서명 메뉴에서 업로드 키 재설정을 요청합니다.
 
-#### 매번 할 일
+#### 매번 할 일 (직접 올릴 때)
 
 1. `app/build.gradle`에서 `versionCode`를 1 올리고 `versionName`을 바꿉니다.
    한 번 올린 `versionCode`는 다시 쓸 수 없습니다.
@@ -115,6 +119,37 @@ keytool -genkeypair -v -keystore moakey-upload.jks -alias upload -keyalg RSA -ke
 4. `build/release/`에 생긴, 이름에 `unsigned`가 없는 파일을 Play Console의
    **테스트 → 내부 테스트 → 새 버전 만들기**에 올리고 출시 노트를 적어 출시합니다.
 
+#### GitHub Actions로 올리기
+
+아래 설정을 한 번 해 두면 빌드, 서명, 업로드를 GitHub가 대신합니다.
+
+1. [Google Cloud Console](https://console.cloud.google.com/)에서 프로젝트를 만들고
+   **Google Play Android Developer API**를 사용 설정합니다.
+2. 같은 프로젝트의 **IAM 및 관리자 → 서비스 계정**에서 계정을 만듭니다. Cloud 역할은 주지 않아도 됩니다.
+   만든 계정의 **키** 탭에서 JSON 키를 내려받습니다.
+3. Play Console의 **사용자 및 권한 → 신규 사용자 초대**에 서비스 계정 이메일을 넣고,
+   이 앱에만 테스트 트랙 출시 권한을 줍니다. 프로덕션 출시 권한은 주지 않습니다.
+4. GitHub 저장소의 **Settings → Environments**에서 `google-play`를 만들고,
+   **Deployment branches and tags**를 `main`만 허용하도록 바꿉니다.
+5. 그 환경의 **Environment secrets**에 세 값을 넣습니다.
+
+   | 이름 | 값 |
+   |---|---|
+   | `UPLOAD_KEYSTORE_BASE64` | `base64 -w0 moakey-upload.jks`의 출력 (macOS는 `base64 -i moakey-upload.jks`) |
+   | `UPLOAD_KEYSTORE_PASSWORD` | 업로드 키 비밀번호 |
+   | `PLAY_SERVICE_ACCOUNT_JSON` | 내려받은 JSON 파일의 내용 전체 |
+
+   넣은 뒤 JSON 파일은 PC에서 지웁니다. 필요하면 새 키를 만들 수 있습니다.
+
+올릴 때는 이렇게 합니다. 업로드에는 [fastlane](https://fastlane.tools/)을 씁니다.
+
+1. `versionCode`를 올리고, 출시 노트를 `fastlane/metadata/android/ko-KR/changelogs/<versionCode>.txt`에
+   500자 안으로 적습니다.
+2. 두 파일을 main에 합친 뒤 **Actions → Play 내부 테스트 업로드 → Run workflow**를 누릅니다.
+
+- `draft`: 초안으로 올립니다. Play Console에서 확인하고 출시합니다.
+- `completed`: 테스터에게 바로 출시합니다. Play Console에서 앱이 아직 초안 상태면 쓸 수 없습니다.
+
 #### 자주 나오는 메시지
 
 | 메시지 | 할 일 |
@@ -122,6 +157,7 @@ keytool -genkeypair -v -keystore moakey-upload.jks -alias upload -keyalg RSA -ke
 | 가독화 파일이 없습니다 (경고) | 난독화를 쓰지 않으므로 무시합니다 |
 | 이미 사용된 버전 코드 | `versionCode`를 올리고 다시 빌드, 서명합니다 |
 | 서명되지 않음 | `unsigned`가 붙은 파일을 올린 것입니다. 서명한 파일을 올립니다 |
+| The caller does not have permission (Actions) | 서비스 계정에 준 Play Console 권한을 확인합니다 |
 | 잘못된 키로 서명됨 | 처음 올릴 때 쓴 업로드 키로 다시 서명합니다 |
 
 APK로 설치한 앱과 Play 버전은 서명이 달라 덮어 설치할 수 없습니다.

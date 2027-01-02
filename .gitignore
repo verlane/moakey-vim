@@ -16,3 +16,12 @@ keystore.properties
 *.jks
 *.keystore
 *.p12
+*service-account*.json
+# Google이 주는 기본 파일 이름은 <프로젝트>-<키 ID>.json이라 최상위 JSON은 모두 제외
+/*.json
+
+# fastlane 실행 결과
+/fastlane/report.xml
+/fastlane/README.md
+/.bundle
+/vendor/bundle
