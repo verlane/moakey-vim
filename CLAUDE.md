@@ -25,6 +25,34 @@ working with code in this repository.
 
 CI는 GitHub Actions에서 JDK 21 + Ubuntu 환경으로 `testDebugUnitTest`를 실행합니다.
 
+## 배포 (Google Play 내부 테스트)
+
+설정 방법과 오류별 대처는 README의 "Google Play에 새 버전 올리기"에 있습니다.
+
+새 버전을 올리는 순서:
+
+1. `app/build.gradle`의 `versionCode`를 1 올리고 `versionName`을 바꿉니다.
+   한 번 올린 `versionCode`는 다시 쓸 수 없습니다.
+2. `fastlane/metadata/android/ko-KR/changelogs/<versionCode>.txt`에 출시 노트를 씁니다 (500자까지).
+   파일이 없으면 워크플로가 빌드 전에 멈춥니다.
+3. main에 합친 뒤 GitHub Actions의 `play-internal.yml`을 `status=draft`로 실행합니다.
+4. 사용자가 Play Console에서 초안을 확인하고 출시합니다.
+
+| 파일 | 역할 |
+|------|------|
+| `.github/workflows/play-internal.yml` | 수동 실행. 테스트 → 빌드 → 서명 → 업로드 (main 전용, `google-play` 환경) |
+| `fastlane/Fastfile` | `internal` 레인: 내부 테스트 트랙 업로드 |
+| `scripts/build-aab.sh` | 유닛 테스트 후 서명하지 않은 AAB를 `build/release/`에 생성 |
+| `scripts/sign-aab.sh` | 업로드 키로 AAB 서명 |
+
+주의사항:
+
+- 워크플로 실행은 배포이므로 사용자가 요청했을 때만 합니다.
+  `status=completed`는 테스터에게 바로 나가므로 따로 확인받습니다.
+- 저장소가 공개이므로 키, 비밀번호, 서비스 계정 JSON을 커밋하거나 로그에 출력하지 않습니다.
+  AAB와 APK도 Actions artifact나 GitHub 릴리스로 올리지 않습니다.
+- 디버그 APK와 Play 버전은 서명이 달라 서로 덮어 설치할 수 없습니다.
+
 ## 아키텍처
 
 ### 핵심 레이어

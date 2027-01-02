@@ -80,7 +80,11 @@ cd moakey-vim
 
 ### Google Play에 새 버전 올리기 (배포자)
 
-Windows에서는 Git Bash에서 실행합니다. JDK 21과 Android SDK가 필요합니다.
+올리는 방법은 두 가지입니다. 어느 쪽이든 업로드 키는 먼저 만들어야 합니다.
+
+- **GitHub Actions (권장)**: 처음에 한 번 설정하면 버튼으로 빌드, 서명, 업로드까지 합니다.
+- **직접 올리기**: PC에서 빌드하고 서명한 파일을 Play Console에 올립니다.
+  JDK 21과 Android SDK가 필요하고, Windows에서는 Git Bash에서 실행합니다.
 
 #### 처음 한 번: 업로드 키 만들기
 
