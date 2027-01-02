@@ -30,10 +30,18 @@ if ! command -v jarsigner > /dev/null; then
   fi
 fi
 
+# jarsigner가 직접 물으면 Git Bash에서는 비밀번호가 화면에 보일 수 있어 여기서 받는다
+IFS= read -rsp "키 비밀번호: " MOAKEY_SIGN_PASSWORD || true
+echo
+[ -n "$MOAKEY_SIGN_PASSWORD" ] || { echo "비밀번호가 비어 있어요." >&2; exit 1; }
+export MOAKEY_SIGN_PASSWORD
+# /로 시작하는 비밀번호를 Git Bash가 Windows 경로로 바꾸지 않게 한다
+export MSYS2_ENV_CONV_EXCL="MOAKEY_SIGN_PASSWORD${MSYS2_ENV_CONV_EXCL:+;$MSYS2_ENV_CONV_EXCL}"
+
 # 실패했을 때 서명이 덜 된 파일이 완성본처럼 남지 않도록 임시 이름으로 만든다
 temporary="$output.tmp"
 trap 'rm -f "$temporary"' EXIT
-"$jarsigner" -keystore "$keystore" -sigalg SHA256withRSA -digestalg SHA-256 \
+"$jarsigner" -keystore "$keystore" -storepass:env MOAKEY_SIGN_PASSWORD -sigalg SHA256withRSA -digestalg SHA-256 \
   -signedjar "$temporary" "$input" "$key_alias"
 "$jarsigner" -J-Duser.language=en -verify "$temporary" | grep -q "jar verified" || {
   echo "서명을 확인하지 못했어요." >&2

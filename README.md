@@ -80,7 +80,7 @@ cd moakey-vim
 
 ### Google Play에 새 버전 올리기 (배포자)
 
-Windows에서는 Git Bash에서 실행합니다. JDK 17 이상과 Android SDK가 필요합니다.
+Windows에서는 Git Bash에서 실행합니다. JDK 21과 Android SDK가 필요합니다.
 
 #### 처음 한 번: 업로드 키 만들기
 
@@ -105,6 +105,7 @@ keytool -genkeypair -v -keystore moakey-upload.jks -alias upload -keyalg RSA -ke
    ```
 
 3. 서명합니다. 키 파일 위치를 함께 적고, 물어보면 비밀번호를 입력합니다.
+   입력한 비밀번호는 화면에 보이지 않습니다.
    `self-signed` 경고는 정상입니다.
 
    ```bash

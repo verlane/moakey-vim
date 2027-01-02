@@ -12,7 +12,12 @@ if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
 }
 def signingValue = { String property, String env -> keystoreProperties[property] ?: System.getenv(env) }
-def uploadStoreFile = signingValue('storeFile', 'MOAKEY_UPLOAD_STORE_FILE')
+def uploadSigning = [
+    storeFile    : signingValue('storeFile', 'MOAKEY_UPLOAD_STORE_FILE'),
+    storePassword: signingValue('storePassword', 'MOAKEY_UPLOAD_STORE_PASSWORD'),
+    keyAlias     : signingValue('keyAlias', 'MOAKEY_UPLOAD_KEY_ALIAS'),
+    keyPassword  : signingValue('keyPassword', 'MOAKEY_UPLOAD_KEY_PASSWORD'),
+]
 
 android {
     namespace = 'dev.bsb.moakeyvim'
@@ -29,19 +34,20 @@ android {
     }
 
     signingConfigs {
-        if (uploadStoreFile) {
+        // sign-aab.sh용으로 키 경로만 설정한 경우도 있어 네 값이 모두 있을 때만 서명한다
+        if (uploadSigning.values().every()) {
             upload {
-                storeFile = rootProject.file(uploadStoreFile)
-                storePassword = signingValue('storePassword', 'MOAKEY_UPLOAD_STORE_PASSWORD')
-                keyAlias = signingValue('keyAlias', 'MOAKEY_UPLOAD_KEY_ALIAS')
-                keyPassword = signingValue('keyPassword', 'MOAKEY_UPLOAD_KEY_PASSWORD')
+                storeFile = rootProject.file(uploadSigning.storeFile)
+                storePassword = uploadSigning.storePassword
+                keyAlias = uploadSigning.keyAlias
+                keyPassword = uploadSigning.keyPassword
             }
         }
     }
 
     buildTypes {
         release {
-            // 키가 없거나 -PunsignedRelease를 주면 서명하지 않은 파일이 만들어진다
+            // 키 정보가 모자라거나 -PunsignedRelease를 주면 서명하지 않은 파일이 만들어진다
             signingConfig = project.hasProperty('unsignedRelease') ? null : signingConfigs.findByName('upload')
             minifyEnabled = false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
