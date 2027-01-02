@@ -16,3 +16,5 @@ keystore.properties
 *.jks
 *.keystore
 *.p12
+*service-account*.json
+__pycache__/
