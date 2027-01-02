@@ -17,4 +17,9 @@ keystore.properties
 *.keystore
 *.p12
 *service-account*.json
-__pycache__/
+
+# fastlane 실행 결과
+/fastlane/report.xml
+/fastlane/README.md
+/.bundle
+/vendor/bundle

@@ -7,9 +7,6 @@ on:
         type: choice
         options: [draft, completed]
         default: draft
-      release_notes:
-        description: '출시 노트 (한국어, 500자까지, 비워도 됨)'
-        type: string
 
 permissions:
   contents: read
@@ -24,29 +21,41 @@ jobs:
     timeout-minutes: 30
     environment: google-play
     steps:
+      - uses: actions/checkout@v4
+
       # 빌드에 몇 분이 걸리므로 빠진 값을 먼저 확인한다
-      - name: 입력값 확인
+      - name: 시크릿과 출시 노트 확인
         env:
           KEYSTORE: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
           PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
           ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          NOTES: ${{ inputs.release_notes }}
         run: |
           export LC_ALL=C.UTF-8
           failed=0
           [ -n "$KEYSTORE" ] || { echo "::error::UPLOAD_KEYSTORE_BASE64 시크릿이 없어요"; failed=1; }
           [ -n "$PASSWORD" ] || { echo "::error::UPLOAD_KEYSTORE_PASSWORD 시크릿이 없어요"; failed=1; }
           [ -n "$ACCOUNT" ] || { echo "::error::PLAY_SERVICE_ACCOUNT_JSON 시크릿이 없어요"; failed=1; }
-          [ "${#NOTES}" -le 500 ] || { echo "::error::출시 노트가 500자를 넘어요 (${#NOTES}자)"; failed=1; }
+          version_code=$(sed -nE 's/^[[:space:]]*versionCode = ([0-9]+).*/\1/p' app/build.gradle)
+          notes="fastlane/metadata/android/ko-KR/changelogs/$version_code.txt"
+          if [ ! -f "$notes" ]; then
+            echo "::error::출시 노트 파일이 없어요: $notes"; failed=1
+          elif [ "$(wc -m < "$notes")" -gt 500 ]; then
+            echo "::error::출시 노트가 500자를 넘어요: $notes"; failed=1
+          fi
           exit "$failed"
-
-      - uses: actions/checkout@v4
 
       - name: set up JDK 21
         uses: actions/setup-java@v4
         with:
           java-version: 21
           distribution: 'temurin'
+
+      # 배포 키를 다루는 작업이라 내용이 바뀌지 않게 커밋으로 고정한다
+      - name: set up Ruby
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
 
       - name: 테스트와 빌드
         run: ./scripts/build-aab.sh
@@ -63,10 +72,11 @@ jobs:
       # 저장소가 공개라 AAB를 실행 결과(artifact)로 남기지 않는다
       - name: Google Play에 업로드
         env:
-          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          PLAY_RELEASE_STATUS: ${{ inputs.status }}
-          PLAY_RELEASE_NOTES: ${{ inputs.release_notes }}
+          SUPPLY_JSON_KEY_DATA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          RELEASE_STATUS: ${{ inputs.status }}
+          FASTLANE_SKIP_UPDATE_CHECK: 'true'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
         run: |
-          python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install --quiet google-auth==2.63.7 requests==2.34.2
-          "$RUNNER_TEMP/venv/bin/python" scripts/upload_play.py build/release/*.aab
+          aab=$(ls build/release/*.aab)
+          bundle exec fastlane android internal "aab:$aab" "status:$RELEASE_STATUS"

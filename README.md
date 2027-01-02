@@ -137,7 +137,11 @@ keytool -genkeypair -v -keystore moakey-upload.jks -alias upload -keyalg RSA -ke
 
    넣은 뒤 JSON 파일은 PC에서 지웁니다. 필요하면 새 키를 만들 수 있습니다.
 
-올릴 때는 `versionCode`를 올린 커밋을 main에 합친 뒤, **Actions → Play 내부 테스트 업로드 → Run workflow**를 누릅니다.
+올릴 때는 이렇게 합니다. 업로드에는 [fastlane](https://fastlane.tools/)을 씁니다.
+
+1. `versionCode`를 올리고, 출시 노트를 `fastlane/metadata/android/ko-KR/changelogs/<versionCode>.txt`에
+   500자 안으로 적습니다.
+2. 두 파일을 main에 합친 뒤 **Actions → Play 내부 테스트 업로드 → Run workflow**를 누릅니다.
 
 - `draft`: 초안으로 올립니다. Play Console에서 확인하고 출시합니다.
 - `completed`: 테스터에게 바로 출시합니다. Play Console에서 앱이 아직 초안 상태면 쓸 수 없습니다.
