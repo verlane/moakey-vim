@@ -3,7 +3,9 @@ plugins {
     alias(libs.plugins.kotlin.android)
 }
 
-// 업로드 키 정보. 저장소에 올리지 않는 keystore.properties 또는 환경 변수에서 읽는다 (README 참고)
+// 배포할 때는 scripts/build-aab.sh와 sign-aab.sh를 쓴다 (README 참고).
+// gradlew bundleRelease에서 바로 서명하려면 저장소에 올리지 않는 keystore.properties에
+// storeFile, storePassword, keyAlias, keyPassword를 적거나 아래 환경 변수를 설정한다.
 def keystorePropertiesFile = rootProject.file('keystore.properties')
 def keystoreProperties = new Properties()
 if (keystorePropertiesFile.exists()) {
@@ -39,8 +41,8 @@ android {
 
     buildTypes {
         release {
-            // 키가 없으면 서명하지 않은 파일이 만들어진다
-            signingConfig = signingConfigs.findByName('upload')
+            // 키가 없거나 -PunsignedRelease를 주면 서명하지 않은 파일이 만들어진다
+            signingConfig = project.hasProperty('unsignedRelease') ? null : signingConfigs.findByName('upload')
             minifyEnabled = false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
