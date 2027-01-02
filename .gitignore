@@ -10,3 +10,9 @@
 local.properties
 app/src/main/res/values/bools.xml
 .kotlin/
+
+# 서명 키와 비밀번호
+keystore.properties
+*.jks
+*.keystore
+*.p12

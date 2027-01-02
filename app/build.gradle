@@ -3,22 +3,52 @@ plugins {
     alias(libs.plugins.kotlin.android)
 }
 
+// 배포할 때는 scripts/build-aab.sh와 sign-aab.sh를 쓴다 (README 참고).
+// gradlew bundleRelease에서 바로 서명하려면 저장소에 올리지 않는 keystore.properties에
+// storeFile, storePassword, keyAlias, keyPassword를 적거나 아래 환경 변수를 설정한다.
+def keystorePropertiesFile = rootProject.file('keystore.properties')
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+def signingValue = { String property, String env -> keystoreProperties[property] ?: System.getenv(env) }
+def uploadSigning = [
+    storeFile    : signingValue('storeFile', 'MOAKEY_UPLOAD_STORE_FILE'),
+    storePassword: signingValue('storePassword', 'MOAKEY_UPLOAD_STORE_PASSWORD'),
+    keyAlias     : signingValue('keyAlias', 'MOAKEY_UPLOAD_KEY_ALIAS'),
+    keyPassword  : signingValue('keyPassword', 'MOAKEY_UPLOAD_KEY_PASSWORD'),
+]
+
 android {
     namespace = 'dev.bsb.moakeyvim'
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "dev.bsb.moakeyvim"
         minSdk = 30
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 13
         versionName = "1.0.13"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        // sign-aab.sh용으로 키 경로만 설정한 경우도 있어 네 값이 모두 있을 때만 서명한다
+        if (uploadSigning.values().every()) {
+            upload {
+                storeFile = rootProject.file(uploadSigning.storeFile)
+                storePassword = uploadSigning.storePassword
+                keyAlias = uploadSigning.keyAlias
+                keyPassword = uploadSigning.keyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
+            // 키 정보가 모자라거나 -PunsignedRelease를 주면 서명하지 않은 파일이 만들어진다
+            signingConfig = project.hasProperty('unsignedRelease') ? null : signingConfigs.findByName('upload')
             minifyEnabled = false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

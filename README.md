@@ -78,6 +78,55 @@ cd moakey-vim
 
 [Android Studio](https://developer.android.com/studio) 설치 후 프로젝트를 열어 빌드할 수도 있습니다.
 
+### Google Play에 새 버전 올리기 (배포자)
+
+Windows에서는 Git Bash에서 실행합니다. JDK 21과 Android SDK가 필요합니다.
+
+#### 처음 한 번: 업로드 키 만들기
+
+```bash
+keytool -genkeypair -v -keystore moakey-upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
+```
+
+- 키 파일은 다른 곳에도 백업하고, 비밀번호는 비밀번호 관리자에 따로 보관합니다.
+- 키 파일과 비밀번호는 저장소, 이슈, 채팅에 올리지 않습니다. (`*.jks`는 `.gitignore`에 있습니다)
+- 이미 만든 키가 있으면 새로 만들지 않습니다. 다른 키로 서명하면 Play에서 거부합니다.
+- 키를 잃어버렸다면 Play Console의 앱 서명 메뉴에서 업로드 키 재설정을 요청합니다.
+
+#### 매번 할 일
+
+1. `app/build.gradle`에서 `versionCode`를 1 올리고 `versionName`을 바꿉니다.
+   한 번 올린 `versionCode`는 다시 쓸 수 없습니다.
+
+2. 빌드합니다. 유닛 테스트가 통과해야 파일이 만들어집니다.
+
+   ```bash
+   ./scripts/build-aab.sh
+   ```
+
+3. 서명합니다. 키 파일 위치를 함께 적고, 물어보면 비밀번호를 입력합니다.
+   입력한 비밀번호는 화면에 보이지 않습니다.
+   `self-signed` 경고는 정상입니다.
+
+   ```bash
+   ./scripts/sign-aab.sh build/release/moakey-vim-1.0.14-14-unsigned.aab /c/keys/moakey-upload.jks
+   ```
+
+4. `build/release/`에 생긴, 이름에 `unsigned`가 없는 파일을 Play Console의
+   **테스트 → 내부 테스트 → 새 버전 만들기**에 올리고 출시 노트를 적어 출시합니다.
+
+#### 자주 나오는 메시지
+
+| 메시지 | 할 일 |
+|---|---|
+| 가독화 파일이 없습니다 (경고) | 난독화를 쓰지 않으므로 무시합니다 |
+| 이미 사용된 버전 코드 | `versionCode`를 올리고 다시 빌드, 서명합니다 |
+| 서명되지 않음 | `unsigned`가 붙은 파일을 올린 것입니다. 서명한 파일을 올립니다 |
+| 잘못된 키로 서명됨 | 처음 올릴 때 쓴 업로드 키로 다시 서명합니다 |
+
+APK로 설치한 앱과 Play 버전은 서명이 달라 덮어 설치할 수 없습니다.
+설정을 내보낸 뒤 기존 앱을 삭제하고 설치합니다.
+
 ---
 
 ## 특허에 대하여
