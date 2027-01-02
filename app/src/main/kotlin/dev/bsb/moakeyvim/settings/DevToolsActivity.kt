@@ -2,6 +2,7 @@ package dev.bsb.moakeyvim.settings
 
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
+import dev.bsb.moakeyvim.util.padContentForSystemBars
 import org.koin.android.ext.android.inject
 import dev.bsb.moakeyvim.R
 import dev.bsb.moakeyvim.config.HapticStrength
@@ -17,6 +18,7 @@ class DevToolsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityDevToolsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        padContentForSystemBars()
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 

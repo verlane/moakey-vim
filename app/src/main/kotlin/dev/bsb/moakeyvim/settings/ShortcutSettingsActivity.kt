@@ -15,6 +15,7 @@ import dev.bsb.moakeyvim.quickphrase.NumberLongKey
 import dev.bsb.moakeyvim.quickphrase.PhraseKey
 import dev.bsb.moakeyvim.quickphrase.QuickPhraseKey
 import dev.bsb.moakeyvim.quickphrase.QwertyLongKey
+import dev.bsb.moakeyvim.util.padContentForSystemBars
 
 class ShortcutSettingsActivity : AppCompatActivity() {
 
@@ -25,6 +26,7 @@ class ShortcutSettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityShortcutSettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        padContentForSystemBars()
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         setupViews()

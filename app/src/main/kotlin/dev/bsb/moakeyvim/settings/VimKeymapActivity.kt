@@ -7,6 +7,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import dev.bsb.moakeyvim.R
 import dev.bsb.moakeyvim.databinding.ActivityVimKeymapBinding
+import dev.bsb.moakeyvim.util.padContentForSystemBars
 
 class VimKeymapActivity : AppCompatActivity() {
 
@@ -50,6 +51,7 @@ class VimKeymapActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityVimKeymapBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        padContentForSystemBars()
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         buildContent()

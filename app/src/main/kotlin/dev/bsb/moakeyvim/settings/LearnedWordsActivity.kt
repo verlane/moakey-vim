@@ -14,6 +14,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.addTextChangedListener
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import dev.bsb.moakeyvim.util.padContentForSystemBars
 import org.koin.android.ext.android.get
 import org.koin.core.qualifier.named
 import dev.bsb.moakeyvim.R
@@ -56,6 +57,7 @@ class LearnedWordsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityLearnedWordsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        padContentForSystemBars()
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         koStore = get(named("ko"))

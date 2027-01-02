@@ -18,6 +18,7 @@ import dev.bsb.moakeyvim.hotstring.HotstringRepository
 import dev.bsb.moakeyvim.hotstring.HotstringRule
 import dev.bsb.moakeyvim.hotstring.HotstringSortOrder
 import dev.bsb.moakeyvim.hotstring.sortedByOrder
+import dev.bsb.moakeyvim.util.padContentForSystemBars
 
 class HotstringListActivity : AppCompatActivity() {
 
@@ -29,6 +30,7 @@ class HotstringListActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityHotstringListBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        padContentForSystemBars()
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         currentSort = SettingsPreferences.getHotstringSortOrder(this)

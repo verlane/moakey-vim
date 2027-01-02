@@ -12,6 +12,7 @@ import dev.bsb.moakeyvim.config.GestureAnglePreset
 import dev.bsb.moakeyvim.config.GestureAngles
 import dev.bsb.moakeyvim.config.MoeumHoldTime
 import dev.bsb.moakeyvim.databinding.ActivityGestureAngleBinding
+import dev.bsb.moakeyvim.util.padContentForSystemBars
 
 class GestureAngleActivity : AppCompatActivity() {
 
@@ -24,6 +25,7 @@ class GestureAngleActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityGestureAngleBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        padContentForSystemBars()
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 

@@ -6,6 +6,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
 import dev.bsb.moakeyvim.R
+import dev.bsb.moakeyvim.util.padContentForSystemBars
 
 class ClipboardEditActivity : AppCompatActivity() {
 
@@ -56,6 +57,7 @@ class ClipboardEditActivity : AppCompatActivity() {
         }
 
         setContentView(root)
+        padContentForSystemBars()
         title = getString(R.string.clipboard_edit_title)
     }
 
