@@ -2219,6 +2219,8 @@ class OpenMoaIME : InputMethodService(), KoinComponent {
                 @Suppress("DEPRECATION")
                 navigationBarColor = bgColor
             }
+            // 버튼식 내비게이션에서 시스템이 반투명 막을 덧칠하지 않고 키보드 배경색이 보이게 한다
+            isNavigationBarContrastEnforced = false
             val isLightBg = Color.luminance(bgColor) > 0.5f
             insetsController?.setSystemBarsAppearance(
                 if (isLightBg) APPEARANCE_LIGHT_NAVIGATION_BARS else 0,
