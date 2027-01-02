@@ -3,22 +3,44 @@ plugins {
     alias(libs.plugins.kotlin.android)
 }
 
+// 업로드 키 정보. 저장소에 올리지 않는 keystore.properties 또는 환경 변수에서 읽는다 (README 참고)
+def keystorePropertiesFile = rootProject.file('keystore.properties')
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+def signingValue = { String property, String env -> keystoreProperties[property] ?: System.getenv(env) }
+def uploadStoreFile = signingValue('storeFile', 'MOAKEY_UPLOAD_STORE_FILE')
+
 android {
     namespace = 'dev.bsb.moakeyvim'
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "dev.bsb.moakeyvim"
         minSdk = 30
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 13
         versionName = "1.0.13"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (uploadStoreFile) {
+            upload {
+                storeFile = rootProject.file(uploadStoreFile)
+                storePassword = signingValue('storePassword', 'MOAKEY_UPLOAD_STORE_PASSWORD')
+                keyAlias = signingValue('keyAlias', 'MOAKEY_UPLOAD_KEY_ALIAS')
+                keyPassword = signingValue('keyPassword', 'MOAKEY_UPLOAD_KEY_PASSWORD')
+            }
+        }
+    }
+
     buildTypes {
         release {
+            // 키가 없으면 서명하지 않은 파일이 만들어진다
+            signingConfig = signingConfigs.findByName('upload')
             minifyEnabled = false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

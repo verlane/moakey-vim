@@ -78,6 +78,34 @@ cd moakey-vim
 
 [Android Studio](https://developer.android.com/studio) 설치 후 프로젝트를 열어 빌드할 수도 있습니다.
 
+### Google Play용 AAB 빌드 (배포자)
+
+1. 업로드 키를 한 번만 만듭니다. 키 파일과 비밀번호는 저장소에 올리지 말고 안전한 곳에 백업하세요.
+
+   ```bash
+   keytool -genkeypair -v -keystore moakey-upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
+   ```
+
+2. 프로젝트 최상위 폴더에 `keystore.properties`를 만듭니다. Windows에서도 경로 구분은 `/`로 씁니다.
+
+   ```properties
+   storeFile=C:/keys/moakey-upload.jks
+   storePassword=비밀번호
+   keyAlias=upload
+   keyPassword=비밀번호
+   ```
+
+   파일 대신 환경 변수 `MOAKEY_UPLOAD_STORE_FILE`, `MOAKEY_UPLOAD_STORE_PASSWORD`,
+   `MOAKEY_UPLOAD_KEY_ALIAS`, `MOAKEY_UPLOAD_KEY_PASSWORD`를 써도 됩니다.
+
+3. 빌드합니다. 결과 파일은 `app/build/outputs/bundle/release/app-release.aab`입니다.
+
+   ```bash
+   ./gradlew bundleRelease
+   ```
+
+Play에 새로 올릴 때마다 `app/build.gradle`의 `versionCode`를 이전보다 큰 값으로 올려야 합니다.
+
 ---
 
 ## 특허에 대하여
